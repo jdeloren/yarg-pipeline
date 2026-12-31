@@ -4,6 +4,7 @@ import numpy as np
 import pytest
 from tests.conftest import PROJECT
 
+from yarg_pipeline.charting.profile import DrumProfile
 from yarg_pipeline.errors import PipelineError
 from yarg_pipeline.reaper.project import Project
 from yarg_pipeline.workflows.drum_draft import DrumDraftRequest, draft_drums
@@ -52,3 +53,19 @@ def test_a_silent_kit_is_refused(project_file, make_clicks, tmp_path):
     silence = make_clicks("kick.wav", [], 4)
     with pytest.raises(PipelineError, match="no drum hits"):
         draft_drums(DrumDraftRequest(project_file, tmp_path / "b.rpp", silence, {"kick": silence}))
+
+
+def test_hits_the_grid_brings_together_still_need_only_two_hands(project_file, make_clicks, tmp_path):
+    beats = np.arange(80) * 0.5
+    kit = {
+        "kick": make_clicks("kick.wav", 0.3 + beats, 42),
+        "snare": make_clicks("snare.wav", 0.3 + beats, 42),
+        "hi-hat": make_clicks("hat.wav", 0.3 + beats, 42),
+        "crash": make_clicks("crash.wav", 0.35 + beats, 42),
+    }
+    profile = DrumProfile(grid_divisions=(1,))
+    draft_drums(DrumDraftRequest(project_file, tmp_path / "b.rpp", kit["kick"], kit, near_bpm=120, profile=profile))
+    text = (tmp_path / "b.rpp").read_text(encoding="utf-8")
+    block = text.split('NAME "PART DRUMS"')[1].split("<TRACK")[0]
+    assert len(re.findall(r" 90 6[1234] ", block)) == 2 * 80
+    assert len(kick_ticks(text)) == 80

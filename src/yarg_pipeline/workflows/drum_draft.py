@@ -1,17 +1,18 @@
 """Drafts a drum part into a copy of a REAPER project."""
 
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from yarg_pipeline.audio.tempo import SteadyTempo, steady_tempo
-from yarg_pipeline.charting.drums import TOM_MARKER, DrumHit, draft_hits
+from yarg_pipeline.charting.drums import TOM_MARKER, DrumHit, draft_hits, playable
 from yarg_pipeline.charting.profile import DrumProfile
 from yarg_pipeline.charting.quantize import snap
 from yarg_pipeline.errors import PipelineError
 from yarg_pipeline.midi import Note, without_overlaps
 from yarg_pipeline.reaper.files import read_project, require_new_copy, write_new_copy
 from yarg_pipeline.reaper.project import Project
+from yarg_pipeline.reaper.tempo_map import TempoMap
 
 _DRUMS_TRACK = "PART DRUMS"
 _BEAT_TRACK = "BEAT"
@@ -65,14 +66,16 @@ def draft_drums(request: DrumDraftRequest) -> DrumDraft:
         raise PipelineError("no drum hits found")
     song_start_s = _song_start_s(project)
     length_s = song_start_s + hits[-1].time_s + _TAIL_S
-    beats = [project.tempo_map.beat_at(hit.time_s + song_start_s) for hit in hits]
-    notes = _drum_notes(hits, snap(beats, request.profile.grid_divisions) if tempo else beats)
+    placed = [replace(hit, time_s=hit.time_s + song_start_s) for hit in hits]
+    if tempo:
+        placed = _snapped(placed, project.tempo_map, request.profile.grid_divisions)
+    notes = _drum_notes(placed, [project.tempo_map.beat_at(hit.time_s) for hit in placed])
     project.replace_notes(_DRUMS_TRACK, notes, length_s=length_s)
     if tempo and _BEAT_TRACK in project.track_names:
         beat_count = int(project.tempo_map.beat_at(length_s))
         project.replace_notes(_BEAT_TRACK, _beat_notes(beat_count), length_s=length_s)
     write_new_copy(request.source, request.target, project.text)
-    return DrumDraft(len(hits), tempo)
+    return DrumDraft(len(placed), tempo)
 
 
 def _usable_tempo(drum_stem: Path, near_bpm: float) -> SteadyTempo:
@@ -112,6 +115,12 @@ def _song_start_s(project: Project) -> float:
     if len({round(start, _SAME_START_DECIMALS) for start in starts}) > 1:
         raise PipelineError("the audio stems do not all start at the same time")
     return starts[0]
+
+
+def _snapped(hits: Sequence[DrumHit], tempo_map: TempoMap, divisions: Sequence[int]) -> list[DrumHit]:
+    """Move hits onto the grid, keeping it playable where that brings separate hits together."""
+    beats = snap([tempo_map.beat_at(hit.time_s) for hit in hits], divisions)
+    return playable(replace(hit, time_s=tempo_map.time_at(beat)) for hit, beat in zip(hits, beats, strict=True))
 
 
 def _drum_notes(hits: Iterable[DrumHit], beats: Sequence[float]) -> list[Note]:
