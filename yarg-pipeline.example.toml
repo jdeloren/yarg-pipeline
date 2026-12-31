@@ -1,0 +1,10 @@
+# Copy to yarg-pipeline.toml (git-ignored) and adjust for your machine.
+[uvr]
+cli = "C:/Tools/Ultimate Vocal Remover/Ultimate Vocal Remover 6/UVR_CLI.exe"
+# UVR 6 starts with almost no models; this reuses the ones UVR 5 downloaded.
+models_dir = "C:/Tools/Ultimate Vocal Remover/Ultimate Vocal Remover/models"
+method = "demucs"
+model = "v4 | htdemucs_6s"
+
+[reaper]
+exe = "C:/Program Files/REAPER (x64)/reaper.exe"
