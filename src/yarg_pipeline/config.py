@@ -8,11 +8,17 @@ DEFAULT_FILE = Path("yarg-pipeline.toml")
 
 
 @dataclass(frozen=True)
+class Model:
+    models_dir: Path
+    method: str
+    name: str
+
+
+@dataclass(frozen=True)
 class Config:
     uvr_cli: Path
-    uvr_models: Path
-    uvr_method: str
-    uvr_model: str
+    stems: Model
+    kit: Model
     reaper_exe: Path
 
 
@@ -22,13 +28,16 @@ def load(path: Path = DEFAULT_FILE) -> Config:
             f"{path} not found. Copy yarg-pipeline.example.toml to {path} and edit it."
         )
     data = tomllib.loads(path.read_text(encoding="utf-8"))
+
+    def model(name: str) -> Model:
+        m = data["models"][name]
+        return Model(Path(m["models_dir"]), m["method"], m["model"])
+
     try:
-        uvr = data["uvr"]
         return Config(
-            uvr_cli=Path(uvr["cli"]),
-            uvr_models=Path(uvr["models_dir"]),
-            uvr_method=uvr["method"],
-            uvr_model=uvr["model"],
+            uvr_cli=Path(data["uvr"]["cli"]),
+            stems=model("stems"),
+            kit=model("kit"),
             reaper_exe=Path(data["reaper"]["exe"]),
         )
     except KeyError as e:

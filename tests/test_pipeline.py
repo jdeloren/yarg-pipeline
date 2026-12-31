@@ -5,9 +5,10 @@ import pytest
 
 from yarg_pipeline import stems
 from yarg_pipeline.check import check
-from yarg_pipeline.config import Config, load
+from yarg_pipeline.config import Config, Model, load
 
-CFG = Config(Path("uvr.exe"), Path("models"), "demucs", "v4 | htdemucs_6s", Path("reaper.exe"))
+MODEL = Model(Path("models"), "demucs", "v4 | htdemucs_6s")
+CFG = Config(Path("uvr.exe"), MODEL, MODEL, Path("reaper.exe"))
 
 
 def make_song(folder, notes=(60, 72, 84, 96), ini="name = A\nartist = B\ncharter = C\n"):
@@ -60,12 +61,12 @@ def test_separate_renames_stems(tmp_path, monkeypatch):
         (out / "1_エアバスター_(Bass).wav").touch()
 
     monkeypatch.setattr(stems.subprocess, "run", fake_uvr)
-    assert set(stems.separate(CFG, song, out)) == {"drums", "bass"}
+    assert set(stems.separate(CFG, MODEL, song, out)) == {"drums", "bass"}
     assert (out / "drums.wav").is_file()
     with pytest.raises(FileExistsError):
-        stems.separate(CFG, song, out)
+        stems.separate(CFG, MODEL, song, out)
 
 
 def test_example_config_loads():
     root = Path(__file__).parents[1]
-    assert load(root / "yarg-pipeline.example.toml").uvr_method == "demucs"
+    assert load(root / "yarg-pipeline.example.toml").kit.method == "mdx"

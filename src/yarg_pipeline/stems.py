@@ -4,19 +4,19 @@ import re
 import subprocess
 from pathlib import Path
 
-from .config import Config
+from .config import Config, Model
 
 # UVR names its files "1_<song>_(Drums).wav"
 _STEM = re.compile(r"_\((?P<stem>[^()]+)\)$")
 
 
-def command(cfg: Config, audio: Path, out: Path) -> list[str]:
+def command(cli: Path, model: Model, audio: Path, out: Path) -> list[str]:
     return [
-        str(cfg.uvr_cli),
-        "--models-dir", str(cfg.uvr_models),
+        str(cli),
+        "--models-dir", str(model.models_dir),
         "separate",
-        "--method", cfg.uvr_method,
-        "--model", cfg.uvr_model,
+        "--method", model.method,
+        "--model", model.name,
         "--defaults",
         "--format", "WAV",
         # Separated stems can peak above full scale; float keeps them unclipped.
@@ -31,14 +31,14 @@ def stem_name(path: Path) -> str | None:
     return m["stem"].lower() if m else None
 
 
-def separate(cfg: Config, audio: Path, out: Path) -> dict[str, Path]:
+def separate(cfg: Config, model: Model, audio: Path, out: Path) -> dict[str, Path]:
     """Write <out>/<stem>.wav for each stem and return them by name."""
     if not audio.is_file():
         raise FileNotFoundError(audio)
     if out.exists() and any(out.iterdir()):
         raise FileExistsError(f"{out} is not empty; choose a new folder")
     out.mkdir(parents=True, exist_ok=True)
-    subprocess.run(command(cfg, audio.resolve(), out.resolve()), check=True)
+    subprocess.run(command(cfg.uvr_cli, model, audio.resolve(), out.resolve()), check=True)
 
     stems = {}
     for f in sorted(out.glob("*.wav")):

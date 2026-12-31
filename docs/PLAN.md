@@ -11,6 +11,9 @@
   needs an MCP server yet. One could wrap these commands later.
 - **REAPER 7 beside 4.22.** The old install stays until an old project is confirmed working
   in the new one.
+- **uv, not Docker.** REAPER and UVR are Windows apps, and UVR reaches the AMD card through
+  DirectML, so a container would lose the GPU and still need both apps outside it.
+- **Tempo from the drum stem, after splitting.** Drums carry the beat with less clutter.
 - **Drafts, not finished charts.** Generated notes are a starting point for hand editing.
 
 ## Replacing the REAPER 4.22 setup
@@ -33,9 +36,12 @@ another preview. The YARG wiki lists Encore Vocal Preview and ProKeysPreview.
    `convert` also drops the 32-bit W1 Limiter, so set a new limiter before any final render.
 3. **Project builder.** Create a REAPER project from the template with stems placed and
    tracks named.
-4. **Tempo map.** Detect beats for a first draft; correct by hand.
-5. **Draft notes.** Score transcription models against the finished charts before adopting
-   any. Drums first. A model that writes pitches still needs a step mapping them to frets.
+4. **Tempo map.** A steady tempo can be refined from a rough guess. Still to do: finding it
+   unaided, and mapping songs that drift, such as *Stay*.
+5. **Draft notes.** Expert drums work through `kit` and `draft-drums`. Scored against the
+   hand-made *Stay* chart (50 ms tolerance, after removing a constant 120 ms offset) F-scores
+   are kick 0.73, snare 0.67, yellow 0.51, blue 0.11, green 0.07, so cymbal and tom lanes need
+   work. Bass and guitar come next and need a step mapping pitches to frets.
 6. **Difficulty reductions.** Draft Hard, Medium and Easy from Expert.
 7. **Export.** Render stems to Ogg, write `song.ini`, assemble the folder and run `check`.
 

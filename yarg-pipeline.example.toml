@@ -1,10 +1,19 @@
 # Copy to yarg-pipeline.toml (git-ignored) and adjust for your machine.
 [uvr]
 cli = "C:/Tools/Ultimate Vocal Remover/Ultimate Vocal Remover 6/UVR_CLI.exe"
-# UVR 6 starts with almost no models; this reuses the ones UVR 5 downloaded.
+
+# Any model UVR 6 can run works here. List what is installed with:
+#   UVR_CLI.exe --models-dir <folder> list-models
+
+[models.stems]   # full song -> instruments
 models_dir = "C:/Tools/Ultimate Vocal Remover/Ultimate Vocal Remover/models"
 method = "demucs"
 model = "v4 | htdemucs_6s"
+
+[models.kit]     # drum stem -> kick, snare, toms, hi-hat, ride, crash
+models_dir = "C:/Tools/Ultimate Vocal Remover/Ultimate Vocal Remover 6/models"
+method = "mdx"
+model = "DrumSep-Aufr33-Jarredou"
 
 [reaper]
 exe = "C:/Program Files/REAPER 7/reaper.exe"
