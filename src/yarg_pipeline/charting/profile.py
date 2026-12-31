@@ -23,7 +23,7 @@ _SENSITIVITY: Mapping[KitPiece, float] = {
     "toms": 0.30,
     "hi-hat": 0.25,
     "ride": 0.35,
-    "crash": 0.35,
+    "crash": 0.50,
 }
 _CYMBAL_LANES: Mapping[Cymbal, CymbalLane] = {"hi-hat": "yellow", "ride": "blue", "crash": "green"}
 
@@ -34,14 +34,29 @@ class _Choices(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid", validate_default=True)
 
 
+class Gate(_Choices):
+    """What a hit must do to count as new, not as the ringing of the last one.
+
+    It must rise `min_rise_db` above what is already sounding, and come `hold_s` after the last hit.
+    """
+
+    min_rise_db: Annotated[float, Field(ge=0)]
+    hold_s: Annotated[float, Field(ge=0)]
+
+
+_GATES: Mapping[KitPiece, Gate] = {"crash": Gate(min_rise_db=3, hold_s=0.25)}
+
+
 class DrumProfile(_Choices):
     """How drums are charted.
 
     `sensitivity` is how strong a hit must be to be charted, as a share of that piece's loudest: lower
-    charts more notes. `grid_divisions` are the parts of a beat notes may snap to.
+    charts more notes. `gates` are for pieces that ring; the rest have none. `grid_divisions` are the
+    parts of a beat notes may snap to.
     """
 
     sensitivity: Mapping[KitPiece, Share] = {}
+    gates: Mapping[KitPiece, Gate] = {}
     cymbal_lanes: Mapping[Cymbal, CymbalLane] = {}
     grid_divisions: Annotated[tuple[Annotated[int, Field(gt=0)], ...], Field(min_length=1)] = (3, 4, 6, 8)
 
@@ -50,6 +65,12 @@ class DrumProfile(_Choices):
     def _fill_sensitivity(cls, chosen: Mapping[KitPiece, float]) -> Mapping[KitPiece, float]:
         """Add the default for each piece not chosen."""
         return {**_SENSITIVITY, **chosen}
+
+    @field_validator("gates")
+    @classmethod
+    def _fill_gates(cls, chosen: Mapping[KitPiece, Gate]) -> Mapping[KitPiece, Gate]:
+        """Add the default gates for pieces not chosen."""
+        return {**_GATES, **chosen}
 
     @field_validator("cymbal_lanes")
     @classmethod

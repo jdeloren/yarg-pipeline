@@ -16,7 +16,9 @@ _LOUDNESS_GAIN = 100
 # How late the envelope peaks after a hit begins, against hits placed by hand on a waveform.
 _PEAK_DELAY_S = 0.010
 _LOUD_PERCENTILE = 99.5
-_PROMINENCE_SHARE = 0.8
+# How far a peak must stand out from those beside it, as a share of the sensitivity.
+_DISTINCT_SHARE = 0.8
+_RIPPLE_SHARE = 0.1
 
 
 @dataclass(frozen=True, order=True)
@@ -38,10 +40,14 @@ def onset_envelope(path: Path) -> NDArray[np.float64]:
     return envelope
 
 
-def find_onsets(path: Path, *, sensitivity: float = 0.25, min_gap_s: float = 0.06) -> list[Onset]:
+def find_onsets(
+    path: Path, *, sensitivity: float = 0.25, min_gap_s: float = 0.06, keep_ripples: bool = False
+) -> list[Onset]:
     """Return each hit in a single-instrument stem, in time order.
 
     A hit counts when its strength reaches `sensitivity`, a share of the stem's loudest hits.
+    `keep_ripples` also returns peaks that barely stand out from a stronger one beside them, for a gate
+    to judge: the start of a crash can be one.
     """
     envelope = onset_envelope(path)
     loud = np.percentile(envelope, _LOUD_PERCENTILE)
@@ -50,7 +56,7 @@ def find_onsets(path: Path, *, sensitivity: float = 0.25, min_gap_s: float = 0.0
     peaks, found = find_peaks(
         envelope / loud,
         height=sensitivity,
-        prominence=sensitivity * _PROMINENCE_SHARE,
+        prominence=sensitivity * (_RIPPLE_SHARE if keep_ripples else _DISTINCT_SHARE),
         distance=max(1, int(min_gap_s * ENVELOPE_RATE)),
     )
     return [

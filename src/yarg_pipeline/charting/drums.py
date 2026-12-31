@@ -8,6 +8,7 @@ import numpy as np
 import soundfile as sf
 from numpy.typing import NDArray
 
+from yarg_pipeline.audio.gate import gate_onsets
 from yarg_pipeline.audio.onsets import Onset, find_onsets
 from yarg_pipeline.charting.profile import DrumProfile
 
@@ -45,7 +46,10 @@ def draft_hits(kit: Mapping[str, Path], profile: DrumProfile) -> list[DrumHit]:
         path = kit.get(piece)
         if path is None or _rms(path) < _LEAKAGE_RMS:
             continue
-        onsets = find_onsets(path, sensitivity=sensitivity)
+        gate = profile.gates.get(piece)
+        onsets = find_onsets(path, sensitivity=sensitivity, keep_ripples=gate is not None)
+        if gate:
+            onsets = gate_onsets(path, onsets, min_rise_db=gate.min_rise_db, hold_s=gate.hold_s)
         found += _tom_hits(path, onsets) if piece == _TOMS else _lane_hits(lanes[piece], onsets)
     return playable(found)
 
