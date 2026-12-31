@@ -13,7 +13,7 @@ ride = 0.35
 crash = 0.50
 
 [drums.gates.crash]             # any drum can have one; it stops ringing from counting as new hits
-min_rise_db = 3                 # how far a hit must rise above what is already ringing
+min_rise_db = 8                 # how far a hit must rise above what is already ringing
 hold_s = 0.25                   # how long after a hit before the next can count
 
 [drums.cymbal_lanes]            # yellow, blue or green

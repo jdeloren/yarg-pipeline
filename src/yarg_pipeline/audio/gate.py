@@ -12,7 +12,7 @@ from yarg_pipeline.audio.onsets import Onset
 
 _FRAMES_PER_S = 200
 _SILENCE_POWER = 1e-14
-# A hit is as loud as its first 60 ms, against the ringing from 100 to 10 ms before it.
+# A hit is as loud as the 60 ms from when it is noticed, against the ringing 100 to 10 ms before it starts.
 _HIT_FRAMES = 12
 _RINGING_FRAMES = (20, 2)
 # A slow swell, as of a crash, can be noticed this long after it starts.
@@ -29,11 +29,13 @@ def gate_onsets(path: Path, onsets: Iterable[Onset], *, min_rise_db: float, hold
     kept: list[Onset] = []
     held_until_s = 0.0
     for onset in sorted(onsets):
-        frame = int(onset.time_s * _FRAMES_PER_S)
-        if onset.time_s < held_until_s or _rise_db(levels, frame) < min_rise_db:
+        noticed = int(onset.time_s * _FRAMES_PER_S)
+        attack = _attack_frame(levels, noticed)
+        start_s = attack / _FRAMES_PER_S
+        if start_s < held_until_s or _rise_db(levels, attack, noticed) < min_rise_db:
             continue
-        held_until_s = onset.time_s + hold_s
-        kept.append(replace(onset, time_s=_attack_frame(levels, frame) / _FRAMES_PER_S))
+        held_until_s = start_s + hold_s
+        kept.append(replace(onset, time_s=start_s))
     return kept
 
 
@@ -47,11 +49,11 @@ def _levels_db(path: Path) -> NDArray[np.float64]:
     return levels
 
 
-def _rise_db(levels: NDArray[np.float64], frame: int) -> float:
-    """Return how far a hit rises above the ringing before it."""
+def _rise_db(levels: NDArray[np.float64], attack: int, noticed: int) -> float:
+    """Return how far a hit rises above the ringing before it starts."""
     earliest, latest = _RINGING_FRAMES
-    ringing = levels[max(0, frame - earliest) : max(1, frame - latest)]
-    return float(levels[frame : frame + _HIT_FRAMES].max() - ringing.max())
+    ringing = levels[max(0, attack - earliest) : max(1, attack - latest)]
+    return float(levels[noticed : noticed + _HIT_FRAMES].max() - ringing.max())
 
 
 def _attack_frame(levels: NDArray[np.float64], frame: int) -> int:

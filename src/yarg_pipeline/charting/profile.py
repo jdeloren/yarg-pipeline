@@ -44,7 +44,7 @@ class Gate(_Choices):
     hold_s: Annotated[float, Field(ge=0)]
 
 
-_GATES: Mapping[KitPiece, Gate] = {"crash": Gate(min_rise_db=3, hold_s=0.25)}
+_GATES: Mapping[KitPiece, Gate] = {"crash": Gate(min_rise_db=8, hold_s=0.25)}
 
 
 class DrumProfile(_Choices):
