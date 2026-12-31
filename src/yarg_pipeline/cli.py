@@ -1,0 +1,70 @@
+import argparse
+import subprocess
+import sys
+from pathlib import Path
+
+from . import config
+from .check import check
+from .stems import separate
+
+
+def _doctor(cfg: config.Config) -> int:
+    ok = True
+    for label, path in {
+        "UVR 6 command line": cfg.uvr_cli,
+        "UVR models": cfg.uvr_models,
+        "REAPER": cfg.reaper_exe,
+    }.items():
+        found = path.exists()
+        ok &= found
+        print(f"{'ok     ' if found else 'MISSING'} {label}: {path}")
+    if cfg.uvr_cli.is_file():
+        listed = subprocess.run(
+            [str(cfg.uvr_cli), "--models-dir", str(cfg.uvr_models), "list-models"],
+            capture_output=True, text=True, encoding="utf-8", errors="replace",
+        ).stdout
+        names = {line.split("  [")[0].strip() for line in listed.splitlines()}
+        found = cfg.uvr_model in names
+        ok &= found
+        print(f"{'ok     ' if found else 'MISSING'} separation model: {cfg.uvr_model}")
+    return 0 if ok else 1
+
+
+def _check(folder: Path) -> int:
+    report = check(folder)
+    for part, counts in report.counts.items():
+        print(f"{part:18}" + "  ".join(f"{d} {n}" for d, n in counts.items()))
+    for problem in report.problems:
+        print(f"PROBLEM: {problem}")
+    return 1 if report.problems else 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    for stream in (sys.stdout, sys.stderr):
+        stream.reconfigure(encoding="utf-8", errors="replace")
+    parser = argparse.ArgumentParser(prog="yarg-pipeline")
+    parser.add_argument("--config", type=Path, default=config.DEFAULT_FILE)
+    sub = parser.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("doctor", help="check that the tools and model are installed")
+    p = sub.add_parser("stems", help="split a song into stems")
+    p.add_argument("audio", type=Path)
+    p.add_argument("out", type=Path, help="new or empty folder")
+    p = sub.add_parser("check", help="check a finished YARG song folder")
+    p.add_argument("folder", type=Path)
+    args = parser.parse_args(argv)
+    try:
+        if args.cmd == "check":
+            return _check(args.folder)
+        cfg = config.load(args.config)
+        if args.cmd == "doctor":
+            return _doctor(cfg)
+        for name, path in separate(cfg, args.audio, args.out).items():
+            print(f"{name:8} {path}")
+        return 0
+    except (OSError, ValueError, RuntimeError, subprocess.CalledProcessError) as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,21 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+dist/
+yarg-pipeline.toml
+
+# Never commit music, stems or model weights
+songs/
+*.wav
+*.flac
+*.mp3
+*.ogg
+*.opus
+*.ckpt
+*.onnx
+*.pth
+*.th
+*.rpp-bak
+*.reapeaks
+*_rb3con
