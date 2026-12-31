@@ -7,4 +7,4 @@ method = "demucs"
 model = "v4 | htdemucs_6s"
 
 [reaper]
-exe = "C:/Program Files/REAPER (x64)/reaper.exe"
+exe = "C:/Program Files/REAPER 7/reaper.exe"

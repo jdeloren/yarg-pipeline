@@ -5,6 +5,7 @@ from pathlib import Path
 
 from . import config
 from .check import check
+from .convert import convert_file
 from .stems import separate
 
 
@@ -51,10 +52,17 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("out", type=Path, help="new or empty folder")
     p = sub.add_parser("check", help="check a finished YARG song folder")
     p.add_argument("folder", type=Path)
+    p = sub.add_parser("convert", help="make a REAPER 7 copy of an old REAPER 4 project")
+    p.add_argument("project", type=Path)
     args = parser.parse_args(argv)
     try:
         if args.cmd == "check":
             return _check(args.folder)
+        if args.cmd == "convert":
+            target = args.project.with_name(f"{args.project.stem} (Reaper 7).rpp")
+            convert_file(args.project, target)
+            print(target)
+            return 0
         cfg = config.load(args.config)
         if args.cmd == "doctor":
             return _doctor(cfg)

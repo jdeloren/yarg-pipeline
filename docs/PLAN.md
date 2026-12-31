@@ -28,8 +28,9 @@ another preview. The YARG wiki lists Encore Vocal Preview and ProKeysPreview.
 ## Stages
 
 1. **Stems and checks.** Done.
-2. **REAPER 7.** Install it with the plugins above, then open a copy of *Stay (Wasting Time)*
-   and confirm that note names, colors and preview work.
+2. **REAPER 7.** Installed. `convert` copies of *Stay*, *Liberi Fatali* and *Airbuster* load with
+   all notes and audio. Still to confirm: Chartchotic scrolling in time with playback.
+   `convert` also drops the 32-bit W1 Limiter, so set a new limiter before any final render.
 3. **Project builder.** Create a REAPER project from the template with stems placed and
    tracks named.
 4. **Tempo map.** Detect beats for a first draft; correct by hand.
