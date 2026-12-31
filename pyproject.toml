@@ -55,18 +55,21 @@ files = ["src"]
 plugins = ["pydantic.mypy"]
 
 [[tool.mypy.overrides]]
-module = ["mido.*", "scipy.*", "soundfile.*"]
+module = ["basic_pitch.*", "mido.*", "scipy.*", "soundfile.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = ["--strict-markers", "--strict-config", "--import-mode=importlib"]
+addopts = ["--strict-markers", "--strict-config", "--import-mode=importlib", "-m", "not runner"]
+markers = ["runner: runs an outside tool through uv, which may download it first"]
 pythonpath = ["."]
 filterwarnings = ["error"]
 
 [tool.coverage.run]
 branch = true
 source_pkgs = ["yarg_pipeline"]
+# Runs in its own environment, where coverage cannot see it; the runner test covers it.
+omit = ["*/basic_pitch_runner.py"]
 
 [tool.coverage.report]
 show_missing = true
@@ -84,7 +87,7 @@ layers = [
     "cli",
     "workflows",
     "charting",
-    "audio | separation | reaper | yarg",
+    "audio | separation | transcription | reaper | yarg",
     "config | midi",
     "errors",
 ]
@@ -97,6 +100,7 @@ source_modules = [
     "yarg_pipeline.charting",
     "yarg_pipeline.audio",
     "yarg_pipeline.separation",
+    "yarg_pipeline.transcription",
     "yarg_pipeline.reaper",
     "yarg_pipeline.yarg",
 ]

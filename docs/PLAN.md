@@ -64,6 +64,17 @@ which instruments share it. Drums can take theirs from the plan now, and each la
 takes its own from the same plan. A phrase shared with an instrument that turns out to be resting
 there must move or become solo, so the plan is checked again as each instrument is added.
 
+## Guitar
+
+Next after drums. Decided so far:
+
+- **Guitar is the feature throughout, for now.** Strings are not charted anywhere yet.
+- **Later, a switch for the featured instrument.** In some sections another instrument, such as the
+  strings, leads the mix and the guitar part should follow it. Off by default; set per section.
+- **Chords mirror what is played.** On acoustic guitar the charted shape follows the chord being
+  fretted. Power chords on electric should do the same. Where that is a pain to play, keep the
+  chords and every strum, and move the hand less: do not drop to single notes. How pitches and chords become lanes will change as it is tried, so the mapping is a profile choice.
+
 ## Charting profiles
 
 Every choice of taste comes from a profile ([ADR-0002](adr/0002-chart-profiles.md)). Built so

@@ -29,6 +29,7 @@ Run each as `uv run yarg-pipeline <command>`; add `--help` for its options.
 | `doctor` | Checks that UVR, the separation models and REAPER are installed |
 | `audio stems <song> <new folder>` | Splits a song into `drums.wav`, `bass.wav`, `guitar.wav` and so on |
 | `audio kit <drum stem> <new folder>` | Splits a drum stem into kick, snare, toms, hi-hat, ride and crash |
+| `audio notes <stem> <new .json>` | Lists the notes in a stem of one pitched instrument, with [Basic Pitch](https://github.com/spotify/basic-pitch) |
 | `project migrate <old .rpp>` | Makes a `(Reaper 7)` copy of a REAPER 4 project without its dead plugins and paths |
 | `chart drums <project> <new project> --stem <drum stem> --kit <kit folder>` | Drafts Expert pro drums into a copy of a project |
 | `song check <song folder>` | Finds missing difficulties, details and audio, or a chart longer than the song |

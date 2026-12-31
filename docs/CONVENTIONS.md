@@ -13,6 +13,11 @@ How code here is written. A rule a tool checks is marked **(checked)**.
       uv run mypy
       uv run lint-imports
       uv run pytest --cov
+      uv run pytest -m runner   # outside tools; downloads them the first time
+
+- **A tool that needs another Python** gets a runner: one script that names its Python and packages at
+  the top, with a lock file beside it. uv runs it in an environment of its own, so nothing is
+  installed by hand, here or in CI. The rest of the code calls it as a program, as it does UVR.
 
 ## Layout
 
@@ -26,6 +31,7 @@ beside it **(checked: import-linter)**.
 | 3 | `charting` | What to play: detection to notes, snapping, profiles |
 | 4 | `audio` | Reading sound: hits and tempo |
 | 4 | `separation` | UVR |
+| 4 | `transcription` | Which notes a stem plays |
 | 4 | `reaper` | `.rpp` projects: tempo map, MIDI, migration |
 | 4 | `yarg` | Song folders |
 | 5 | `config`, `midi` | Settings; notes and pitches everyone shares |
