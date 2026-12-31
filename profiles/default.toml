@@ -1,0 +1,18 @@
+# The default charting profile, spelled out. To chart a song differently, make a file
+# with only the lines you want to change and pass it: chart drums ... --profile <file>
+
+[drums]
+grid_divisions = [3, 4, 6, 8]   # parts of a beat notes may snap to; [4] is plain sixteenths
+
+[drums.sensitivity]             # 0 to 1; lower charts more, quieter hits
+kick = 0.30
+snare = 0.25
+toms = 0.30
+hi-hat = 0.25
+ride = 0.35
+crash = 0.35
+
+[drums.cymbal_lanes]            # yellow, blue or green
+hi-hat = "yellow"
+ride = "blue"
+crash = "green"

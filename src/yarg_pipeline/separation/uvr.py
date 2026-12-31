@@ -1,0 +1,69 @@
+"""Splits audio into stems with UVR 6's command line."""
+
+import re
+import subprocess
+from pathlib import Path
+
+from yarg_pipeline.config import SeparationModel
+from yarg_pipeline.errors import PipelineError
+
+# UVR names its files "1_<song>_(Drums).wav".
+_STEM_SUFFIX = re.compile(r"_\((?P<stem>[^()]+)\)$")
+# Separated stems can peak above full scale; float keeps them unclipped.
+_UNCLIPPED_WAV = "wav_type_set=32-bit Float"
+
+
+def separate(cli: Path, model: SeparationModel, audio: Path, out: Path) -> dict[str, Path]:
+    """Split `audio` into `<out>/<stem>.wav` files, returned by stem name."""
+    if not audio.is_file():
+        raise PipelineError(f"{audio} not found")
+    if out.exists() and any(out.iterdir()):
+        raise PipelineError(f"{out} is not empty; choose a new folder")
+    out.mkdir(parents=True, exist_ok=True)
+    _run_separation(_separate_command(cli, model, audio.resolve(), out.resolve()))
+    for file in sorted(out.glob("*.wav")):
+        if name := stem_name(file):
+            file.rename(out / f"{name}.wav")
+    return find_stems(out)
+
+
+def find_stems(folder: Path) -> dict[str, Path]:
+    """Return the stems `separate` wrote to a folder, by name."""
+    stems = {file.stem: file for file in sorted(folder.glob("*.wav"))}
+    if not stems:
+        raise PipelineError(f"no stems in {folder}")
+    return stems
+
+
+def stem_name(path: Path) -> str | None:
+    """Return the instrument in one of UVR's file names, in lower case."""
+    match = _STEM_SUFFIX.search(path.stem)
+    return match["stem"].lower() if match else None
+
+
+def is_installed(cli: Path, model: SeparationModel) -> bool:
+    """Ask UVR whether a model is ready to use."""
+    listed = subprocess.run(
+        [str(cli), "--models-dir", str(model.models_dir), "list-models"],
+        capture_output=True,
+        check=False,
+        encoding="utf-8",
+        errors="replace",
+    )
+    return model.model in {line.split("  [")[0].strip() for line in listed.stdout.splitlines()}
+
+
+def _separate_command(cli: Path, model: SeparationModel, audio: Path, out: Path) -> list[str]:
+    """Return UVR's command for one split, from its default settings."""
+    where = [str(cli), "--models-dir", str(model.models_dir), "separate"]
+    how = ["--method", model.method, "--model", model.model, "--defaults"]
+    result = ["--format", "WAV", "--set", _UNCLIPPED_WAV, "--output", str(out)]
+    return [*where, *how, *result, str(audio)]
+
+
+def _run_separation(command: list[str]) -> None:
+    """Run UVR, showing its progress."""
+    try:
+        subprocess.run(command, check=True)
+    except (OSError, subprocess.CalledProcessError) as error:
+        raise PipelineError(f"UVR could not split the audio: {error}") from error

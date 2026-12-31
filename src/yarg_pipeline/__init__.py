@@ -1,1 +1,1 @@
-__version__ = "0.1.0"
+"""Song audio to a playable YARG chart, by way of UVR and REAPER."""

@@ -1,44 +1,62 @@
 """Machine-specific settings, read from yarg-pipeline.toml."""
 
 import tomllib
-from dataclasses import dataclass
 from pathlib import Path
 
+from pydantic import BaseModel, ConfigDict, ValidationError
+
+from yarg_pipeline.errors import PipelineError
+
 DEFAULT_FILE = Path("yarg-pipeline.toml")
+EXAMPLE_FILE = "yarg-pipeline.example.toml"
 
 
-@dataclass(frozen=True)
-class Model:
+class _Settings(BaseModel):
+    """Frozen settings that refuse misspelled keys."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+
+class SeparationModel(_Settings):
+    """A model UVR can run, and the folder it is installed in."""
+
     models_dir: Path
     method: str
-    name: str
+    model: str
 
 
-@dataclass(frozen=True)
-class Config:
-    uvr_cli: Path
-    stems: Model
-    kit: Model
-    reaper_exe: Path
+class UvrSettings(_Settings):
+    """Where UVR's command line is."""
+
+    cli: Path
+
+
+class ReaperSettings(_Settings):
+    """Where REAPER is."""
+
+    exe: Path
+
+
+class ModelSettings(_Settings):
+    """The model used for each kind of split."""
+
+    stems: SeparationModel
+    kit: SeparationModel
+
+
+class Config(_Settings):
+    """Everything in the settings file."""
+
+    uvr: UvrSettings
+    models: ModelSettings
+    reaper: ReaperSettings
 
 
 def load(path: Path = DEFAULT_FILE) -> Config:
+    """Read and validate the settings file."""
     if not path.is_file():
-        raise FileNotFoundError(
-            f"{path} not found. Copy yarg-pipeline.example.toml to {path} and edit it."
-        )
-    data = tomllib.loads(path.read_text(encoding="utf-8"))
-
-    def model(name: str) -> Model:
-        m = data["models"][name]
-        return Model(Path(m["models_dir"]), m["method"], m["model"])
-
+        raise PipelineError(f"{path} not found. Copy {EXAMPLE_FILE} to {path} and edit it.")
     try:
-        return Config(
-            uvr_cli=Path(data["uvr"]["cli"]),
-            stems=model("stems"),
-            kit=model("kit"),
-            reaper_exe=Path(data["reaper"]["exe"]),
-        )
-    except KeyError as e:
-        raise ValueError(f"{path} is missing the setting {e}") from e
+        return Config.model_validate(tomllib.loads(path.read_text(encoding="utf-8")))
+    except (tomllib.TOMLDecodeError, ValidationError) as error:
+        raise PipelineError(f"{path} is not valid: {error}") from error

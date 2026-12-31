@@ -31,18 +31,41 @@ another preview. The YARG wiki lists Encore Vocal Preview and ProKeysPreview.
 ## Stages
 
 1. **Stems and checks.** Done.
-2. **REAPER 7.** Installed. `convert` copies of *Stay*, *Liberi Fatali* and *Airbuster* load with
+2. **REAPER 7.** Installed. `project migrate` copies of *Stay*, *Liberi Fatali* and *Airbuster* load with
    all notes and audio. Still to confirm: Chartchotic scrolling in time with playback.
-   `convert` also drops the 32-bit W1 Limiter, so set a new limiter before any final render.
+   `project migrate` also drops the 32-bit W1 Limiter, so set a new limiter before any final render.
 3. **Project builder.** Create a REAPER project from the template with stems placed and
    tracks named.
 4. **Tempo map.** A steady tempo can be refined from a rough guess. Still to do: finding it
    unaided, and mapping songs that drift, such as *Stay*.
-5. **Draft notes.** Expert drums work through `kit` and `draft-drums`. Scored against the
+5. **Draft notes.** Expert drums work through `audio kit` and `chart drums`. Scored against the
    hand-made *Stay* chart (50 ms tolerance, after removing a constant 120 ms offset) F-scores
    are kick 0.73, snare 0.67, yellow 0.51, blue 0.11, green 0.07, so cymbal and tom lanes need
    work. Bass and guitar come next and need a step mapping pitches to frets.
-6. **Difficulty reductions.** Draft Hard, Medium and Easy from Expert.
-7. **Export.** Render stems to Ogg, write `song.ini`, assemble the folder and run `check`.
+6. **Difficulty reductions.** Hard, Medium and Easy from Expert, by rules per instrument, with
+   how much to thin set by the profile.
+7. **Energy phrases.** See below.
+8. **Export.** Render stems to Ogg, write `song.ini`, assemble the folder and run `song check`.
 
 *Airbuster* is the first real target.
+
+## When an instrument's chart is complete
+
+Drums are the first instrument, and are not complete until they have:
+
+- Expert notes good enough to need only light editing.
+- Hard, Medium and Easy.
+- **Energy phrases, a mix of shared and solo.** A shared phrase covers the same span on two or
+  more instruments, so the band can play it in unison. A solo phrase is on one instrument alone.
+
+Shared phrases cannot be settled from the drums alone. So phrases will be planned **for the
+song, not per instrument**: one plan, made from its sections, says where each phrase falls and
+which instruments share it. Drums can take theirs from the plan now, and each later instrument
+takes its own from the same plan. A phrase shared with an instrument that turns out to be resting
+there must move or become solo, so the plan is checked again as each instrument is added.
+
+## Charting profiles
+
+Every choice of taste comes from a profile ([ADR-0002](adr/0002-chart-profiles.md)). Built so
+far for drums: sensitivity per kit piece, cymbal lanes and the grid. To come with their features:
+how hard each difficulty thins, and how many phrases there are and what share are in unison.
