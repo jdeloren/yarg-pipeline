@@ -1,14 +1,22 @@
 # /// script
-# requires-python = "==3.10.*"
+# requires-python = ">=3.13,<3.15"
 # dependencies = [
 #     "basic-pitch[onnx]==0.4.0",
 #     "setuptools<81",
 # ]
+#
+# [tool.uv]
+# override-dependencies = [
+#     "onnxruntime>=1.20",
+#     "tensorflow; python_version < '3'",
+#     "tensorflow-macos; python_version < '3'",
+# ]
 # ///
 """Lists the notes in an audio file as JSON, with Spotify's Basic Pitch.
 
-Basic Pitch needs an older Python than this project, so uv runs this file on its own, in an environment
-it makes and keeps in its cache: `uv run --script basic_pitch_runner.py <audio> <new .json>`.
+Basic Pitch asks for a TensorFlow too old for this Python, though its model runs without one. The overrides
+above leave TensorFlow out, and uv runs this file on its own, in an environment it keeps in its cache:
+`uv run --script basic_pitch_runner.py <audio> <new .json>`.
 """
 
 import json

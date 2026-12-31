@@ -15,7 +15,7 @@ How code here is written. A rule a tool checks is marked **(checked)**.
       uv run pytest --cov
       uv run pytest -m runner   # outside tools; downloads them the first time
 
-- **A tool that needs another Python** gets a runner: one script that names its Python and packages at
+- **A tool whose packages would clash with ours** gets a runner: one script that names its packages at
   the top, with a lock file beside it. uv runs it in an environment of its own, so nothing is
   installed by hand, here or in CI. The rest of the code calls it as a program, as it does UVR.
 
