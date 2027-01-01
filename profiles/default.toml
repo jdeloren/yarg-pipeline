@@ -1,8 +1,19 @@
 # The default charting profile, spelled out. To chart a song differently, make a file
 # with only the lines you want to change and pass it: chart drums ... --profile <file>
 
+# The song's own facts have no default. Times are seconds into its audio, not on the project's ruler:
+# [song]
+# end_s = 256.3                 # nothing is charted after this, such as a hidden track
+# sections = [{ name = "intro", at_s = 0.1 }, { name = "verse_1", at_s = 10.5 }]
+# A section can have its own guitar sensitivity and min_brush_share:
+#   { name = "outro", at_s = 200, guitar = { min_brush_share = 0 } }
+
 [drums]
 grid_divisions = [3, 4, 6, 8]   # parts of a beat notes may snap to; [4] is plain sixteenths
+leave_out = []                  # kit pieces not to chart, such as ["toms"] when other sounds leak into them
+echo_s = 0.12                   # a much weaker hit this soon after another on the same piece is its echo...
+max_echo_share = 0.5            # ...if it is no more than this share as strong
+fastest_cymbals_s = 0           # of cymbals closer than this, one is charted; raise it if they look sporadic
 
 [drums.sensitivity]             # 0 to 1; lower charts more, quieter hits
 kick = 0.30
@@ -23,6 +34,7 @@ crash = "green"
 
 [guitar]
 sensitivity = 0.4               # 0 to 1; lower charts notes the detector is less sure of
+max_below_usual_db = 20         # strums this much quieter than the usual one are left out
 min_lead_db = -3                # how much louder than a leaking instrument a note must be
 heard_late_s = 0.025            # how late the detector hears a note, against the song's beat
 together_s = 0.05               # notes closer than this are one strum
@@ -30,5 +42,9 @@ min_fifth_db = 10               # how clearly a fifth must sound to chart a powe
 min_repick_db = 19              # how sharp a stroke must be to add a repeated note the detector missed
 fastest_picking_s = 0.11        # strokes closer than this are one
 min_sustain_beats = 0.75        # shorter notes have no tail
+min_brush_share = 0.62          # 0 to 1; lower charts lighter strokes between strums
+chord_change_cost = 0.3         # how different strums must sound to be a new chord; higher changes less
+chord_likeness = 0.75           # 0 to 1; how alike two stretches must sound to be the same chord
+chord_share = 0.3               # 0 to 1; raise it if single-note riffs are charted as chords
 most_strums_per_s = 6           # the weakest strums beyond this are left out
 grid_divisions = [3, 4, 6, 8]

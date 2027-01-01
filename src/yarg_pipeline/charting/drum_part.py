@@ -28,6 +28,7 @@ class DrumPart:
     """Drum hits in order of time."""
 
     hits: tuple[DrumHit, ...]
+    fastest_cymbals_s: float = 0
 
     _HANDS: ClassVar[int] = 2
     _TOGETHER_S: ClassVar[float] = 0.03
@@ -43,17 +44,25 @@ class DrumPart:
 
     def delayed(self, seconds: float) -> "DrumPart":
         """Return the part starting later."""
-        return DrumPart(tuple(replace(hit, time_s=hit.time_s + seconds) for hit in self.hits))
+        return replace(self, hits=tuple(replace(hit, time_s=hit.time_s + seconds) for hit in self.hits))
+
+    def until(self, end_s: float) -> "DrumPart":
+        """Return the part without anything after a time."""
+        return replace(self, hits=tuple(hit for hit in self.hits if hit.time_s < end_s))
 
     def playable(self) -> "DrumPart":
-        """Return the part with hits struck together lined up: one per lane, and the strongest two for the hands."""
-        return DrumPart(tuple(sorted(hit for group in self._struck_together() for hit in self._within_reach(group))))
+        """Return the part with hits struck together lined up: one per lane, and the strongest two for the hands.
+
+        Cymbals too close to another are left out.
+        """
+        reached = [hit for group in self._struck_together() for hit in self._within_reach(group)]
+        return replace(self, hits=tuple(sorted(self._without_crowded_cymbals(reached))))
 
     def snapped(self, tempo_map: TempoMap, grid: Grid) -> "DrumPart":
         """Return the part on a grid, still playable where that brings separate hits together."""
         beats = grid.snap(tempo_map.beat_at(hit.time_s) for hit in self.hits)
         moved = (replace(hit, time_s=tempo_map.time_at(beat)) for hit, beat in zip(self.hits, beats, strict=True))
-        return DrumPart(tuple(moved)).playable()
+        return replace(self, hits=tuple(moved)).playable()
 
     def notes(self, tempo_map: TempoMap) -> list[Note]:
         """Return the part as notes, with a marker over each tom."""
@@ -64,6 +73,17 @@ class DrumPart:
             if hit.is_tom:
                 placed.add((beat, TOM_MARKER[hit.lane]))
         return without_overlaps(Note(beat, pitch) for beat, pitch in placed)
+
+    def _without_crowded_cymbals(self, hits: Sequence[DrumHit]) -> list[DrumHit]:
+        """Return the hits with one of each run of crowded cymbals: with a drum if it can be, or the strongest."""
+        cymbals = [hit for hit in hits if hit.lane not in {KICK, RED} and not hit.is_tom]
+        drums = [hit for hit in hits if hit not in cymbals]
+        drum_times = {hit.time_s for hit in drums}
+        kept: list[DrumHit] = []
+        for cymbal in sorted(cymbals, key=lambda hit: (hit.time_s not in drum_times, -hit.strength)):
+            if not any(0 < abs(cymbal.time_s - other.time_s) < self.fastest_cymbals_s for other in kept):
+                kept.append(cymbal)
+        return drums + kept
 
     def _struck_together(self) -> Iterator[list[DrumHit]]:
         """Yield runs of hits too close in time to be played apart."""

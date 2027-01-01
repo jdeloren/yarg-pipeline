@@ -6,7 +6,8 @@ from dataclasses import dataclass
 import numpy as np
 from numpy.typing import NDArray
 
-from yarg_pipeline.transcription.strum import OCTAVE, Strum
+from yarg_pipeline.transcription.chord import OCTAVE
+from yarg_pipeline.transcription.strum import Strum
 
 
 @dataclass(frozen=True)

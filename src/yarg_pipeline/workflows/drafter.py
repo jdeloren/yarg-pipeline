@@ -14,19 +14,28 @@ class Drafter:
 
     With a steady tempo, the copy's stems line up with the beat and its notes snap to the grid. Without
     one the project's tempo map is kept, and each note goes at the exact time it is played, unless the
-    project is already `on_grid`.
+    project has one steady tempo or is said to be `on_grid`.
     """
 
     _TAIL_S = 4
     _MAX_DRIFT_S = 0.03
 
-    def __init__(self, source: Path, target: Path, tempo: SteadyTempo | None = None, *, on_grid: bool = False) -> None:
-        """Open a project to copy, refusing a tempo the song does not hold."""
+    def __init__(
+        self,
+        source: Path,
+        target: Path,
+        tempo: SteadyTempo | None = None,
+        *,
+        on_grid: bool = False,
+        end_s: float | None = None,
+    ) -> None:
+        """Open a project to copy, refusing a tempo the song does not hold. Nothing is charted after `end_s`."""
         require_new_copy(source, target)
         self._target = target
         self._project = ChartingProject(source)
         self._has_new_tempo = tempo is not None
-        self._is_on_grid = on_grid or self._has_new_tempo
+        self._is_on_grid = on_grid or self._has_new_tempo or self._project.tempo_map.is_steady
+        self._end_s = float("inf") if end_s is None else end_s
         self._length_s = 0.0
         if tempo:
             self._require_steady(tempo)
@@ -34,8 +43,11 @@ class Drafter:
 
     def add(self, instrument: Instrument) -> int:
         """Chart an instrument, and return how many times it is struck."""
-        part = instrument.listen().delayed(self._project.song_start_s)
-        length_s = part.end_s + self._TAIL_S
+        part = instrument.listen().until(self._end_s)
+        if not len(part):
+            raise PipelineError(f"{instrument.track} has nothing before the song ends")
+        part = part.delayed(self._project.song_start_s)
+        length_s = min(part.end_s + self._TAIL_S, self._project.song_start_s + self._end_s)
         if self._is_on_grid:
             part = part.snapped(self._project.tempo_map, instrument.grid)
         self._project.replace_part(instrument.track, part.notes(self._project.tempo_map), length_s=length_s)

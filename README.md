@@ -33,6 +33,8 @@ Run each as `uv run yarg-pipeline <command>`; add `--help` for its options.
 | `audio install-model <.ckpt> <.yaml> <models folder>` | Adds a downloaded separation model to a folder UVR can use |
 | `audio notes <stem> <new .json>` | Lists the notes in a stem of one pitched instrument, with [Basic Pitch](https://github.com/spotify/basic-pitch) |
 | `project migrate <old .rpp>` | Makes a `(Reaper 7)` copy of a REAPER 4 project without its dead plugins and paths |
+| `project outline <project> <new> <profile>` | Writes the song's sections and its end, from its profile, into a copy |
+| `project retime <project> <new> <stems folder> --bpm 92` | Puts a hand-made chart on the song's own steady beat, in a copy |
 | `chart drums <project> <new project> --stem <drum stem> --kit <kit folder>` | Drafts Expert pro drums into a copy of a project |
 | `chart guitar <project> <new project> --stem <guitar stem> --notes <.json>` | Drafts Expert guitar into a copy of a project, on the beats it has. `--rival <stem>` removes another instrument's leaking notes |
 | `project add-stem <project> <new project> <stem> <name>` | Adds a stem to a copy of a project, on a muted track |

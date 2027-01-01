@@ -6,6 +6,7 @@ import pytest
 from tests.conftest import PROJECT
 
 from yarg_pipeline.cli import main as cli
+from yarg_pipeline.reaper.project import Project
 from yarg_pipeline.separation.uvr import Uvr
 
 EXAMPLE = Path(__file__).parents[2] / "yarg-pipeline.example.toml"
@@ -99,3 +100,50 @@ def test_a_stem_is_added_to_a_copy(monkeypatch, project_file, make_clicks, tmp_p
     stem = make_clicks("guitar.wav", [1.0], 2)
     assert run(monkeypatch, "project", "add-stem", project_file, tmp_path / "b.rpp", stem, "GUITAR STEM") == 0
     assert "GUITAR STEM" in (tmp_path / "b.rpp").read_text(encoding="utf-8")
+
+
+def test_a_chart_is_retimed_from_a_folder_of_stems(monkeypatch, capsys, project_file, make_clicks, tmp_path):
+    drums = PROJECT[PROJECT.index("  <TRACK {B}") : PROJECT.index("  <TRACK {E}")].replace("E 960 90", "E 4320 90")
+    parts = "".join(drums.replace("PART DRUMS", f"PART {name}") for name in ("DRUMS", "BASS", "GUITAR"))
+    text = PROJECT[: PROJECT.index("  <TRACK {B}")] + parts + PROJECT[PROJECT.index("  <TRACK {E}") :]
+    project_file.write_text(text, encoding="utf-8")
+    (tmp_path / "stems").mkdir()
+    for stem in ("drums", "bass", "guitar"):
+        make_clicks(f"stems/{stem}.wav", [0.5 * beat for beat in range(1, 60)], 30)
+    arguments = [project_file, tmp_path / "b.rpp", tmp_path / "stems", "--bpm", 120, "--grid", "2"]
+    assert run(monkeypatch, "project", "retime", *arguments) == 0
+    assert "PART GUITAR: 1 moved, 0 to a quiet spot" in capsys.readouterr().out
+    assert (tmp_path / "b.rpp").is_file()
+
+
+def test_nothing_is_charted_after_the_end_in_the_profile(monkeypatch, project_file, make_clicks, tmp_path):
+    (tmp_path / "kit").mkdir()
+    make_clicks("kit/kick.wav", [1, 2, 3], 4)
+    (tmp_path / "song.toml").write_text('[song]\nend_s = 2.5\nsections = [{ name = "intro", at_s = 0 }]\n')
+    out = tmp_path / "out.rpp"
+    arguments = ("--stem", tmp_path / "kit/kick.wav", "--kit", tmp_path / "kit", "--profile", tmp_path / "song.toml")
+    assert run(monkeypatch, "chart", "drums", project_file, out, *arguments) == 0
+    assert len(Project(out.read_text(encoding="utf-8")).note_beats("PART DRUMS", {96})) == 2
+    assert run(monkeypatch, "project", "outline", out, tmp_path / "x.rpp", tmp_path / "song.toml") == 1
+
+
+def test_a_kit_piece_can_be_left_out(monkeypatch, capsys, project_file, make_clicks, tmp_path):
+    (tmp_path / "kit").mkdir()
+    make_clicks("kit/kick.wav", [1, 2, 3], 4)
+    make_clicks("kit/toms.wav", [1.5, 2.5], 4)
+    (tmp_path / "song.toml").write_text('[drums]\nleave_out = ["toms"]\n')
+    arguments = ("--stem", tmp_path / "kit/kick.wav", "--kit", tmp_path / "kit", "--profile", tmp_path / "song.toml")
+    assert run(monkeypatch, "chart", "drums", project_file, tmp_path / "out.rpp", *arguments) == 0
+    assert "3 hits written" in capsys.readouterr().out
+
+
+def test_a_section_can_be_heard_with_its_own_choices(monkeypatch, capsys, project_file, make_clicks, tmp_path):
+    project_file.write_text(PROJECT.replace('"PART DRUMS"', '"PART GUITAR"'), encoding="utf-8")
+    stem = make_clicks("guitar.wav", [1.0, 2.0, 3.0], 4)
+    found = [{"start_s": s, "end_s": s + 0.1, "pitch": 48, "strength": x} for s, x in ((1, 0.9), (2, 0.2), (3, 0.2))]
+    (tmp_path / "notes.json").write_text(json.dumps(found), encoding="utf-8")
+    sections = 'sections = [{ name = "a", at_s = 0 }, { name = "b", at_s = 2.5, guitar = { sensitivity = 0.1 } }]'
+    (tmp_path / "song.toml").write_text(f"[song]\n{sections}\n", encoding="utf-8")
+    options = ("--stem", stem, "--notes", tmp_path / "notes.json", "--profile", tmp_path / "song.toml")
+    assert run(monkeypatch, "chart", "guitar", project_file, tmp_path / "out.rpp", *options) == 0
+    assert "2 strums written" in capsys.readouterr().out

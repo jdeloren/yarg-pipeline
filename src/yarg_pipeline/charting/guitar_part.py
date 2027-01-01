@@ -35,6 +35,11 @@ class GuitarPart:
         """Return the part starting later."""
         return replace(self, strums=tuple(self._moved(strum, strum.start_s + seconds) for strum in self.strums))
 
+    def until(self, end_s: float) -> "GuitarPart":
+        """Return the part without anything after a time."""
+        kept = (strum for strum in self.strums if strum.start_s < end_s)
+        return replace(self, strums=tuple(replace(strum, end_s=min(strum.end_s, end_s)) for strum in kept))
+
     def playable(self) -> "GuitarPart":
         """Return the part with its strongest strums, no more than a hand plays in any one second."""
         return replace(self, strums=self._thinned(self.strums))

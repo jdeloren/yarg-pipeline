@@ -3,20 +3,26 @@
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 
+from yarg_pipeline.transcription.chord import OCTAVE, Chord
 from yarg_pipeline.transcription.notes import PlayedNote
 
+MINOR_THIRD = 3
+MAJOR_THIRD = 4
 FIFTH = 7
-OCTAVE = 12
 
 
 @dataclass(frozen=True)
 class Strum:
-    """Pitches struck together, lowest first, with the strength of the strongest from 0 to 1."""
+    """Pitches struck together, lowest first, with the strength of the strongest from 0 to 1.
+
+    `chord` is the chord it is part of, or None for a strum of a riff.
+    """
 
     start_s: float
     end_s: float
     pitches: tuple[int, ...]
     strength: float
+    chord: Chord | None = None
 
     @classmethod
     def of(cls, notes: Sequence[PlayedNote]) -> "Strum":

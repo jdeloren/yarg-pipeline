@@ -1,10 +1,11 @@
 """A REAPER project laid out for charting: stems, a count-in, a beat track and a part per instrument."""
 
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable, Mapping
+from functools import partial
 from pathlib import Path
 
 from yarg_pipeline.errors import PipelineError
-from yarg_pipeline.midi import Note
+from yarg_pipeline.midi import DIFFICULTY_BASE_PITCH, LANES_PER_DIFFICULTY, Note
 from yarg_pipeline.reaper.files import read_project, write_new_copy
 from yarg_pipeline.reaper.project import Project
 from yarg_pipeline.reaper.tempo_map import TempoMap
@@ -14,7 +15,9 @@ class ChartingProject:
     """A charting project read from a file, changed in memory and saved as a new copy."""
 
     _BEAT_TRACK = "BEAT"
+    _EVENTS_TRACK = "EVENTS"
     _COUNT_IN_TRACK = "COUNTIN"
+    _MUSIC_END_BEATS = 1
     _BEATS_PER_BAR = 4
     _LEAD_IN_BEATS = 12
     _COUNT_IN_BEATS = (4, 6, 8, 9, 10, 11)
@@ -62,6 +65,35 @@ class ChartingProject:
         if self._COUNT_IN_TRACK in self._project.track_names:
             self._project.move_audio(self._COUNT_IN_TRACK, [beat * beat_s for beat in self._COUNT_IN_BEATS])
 
+    def expert_times_s(self, track: str) -> list[float]:
+        """Return when a part's Expert notes start, in the song's own time."""
+        lowest = DIFFICULTY_BASE_PITCH["expert"]
+        beats = self._project.note_beats(track, range(lowest, lowest + LANES_PER_DIFFICULTY))
+        tempo_map, song_start_s = self.tempo_map, self.song_start_s
+        return [tempo_map.time_at(beat) - song_start_s for beat in beats]
+
+    def retime(
+        self, bpm: float, *, first_beat_s: float, moves: Mapping[str, Callable[[float], float]], otherwise_s: float
+    ) -> None:
+        """Give the project one tempo, and move what is charted to new times in the song.
+
+        `moves` says, for each part, where a time goes. Every other track moves by `otherwise_s`.
+        """
+        old_map, old_start_s = self.tempo_map, self.song_start_s
+        tracks = [track for track in self._project.midi_tracks if track != self._BEAT_TRACK]
+        song_length_s = self._project.audio_length_s(self.stem_tracks[0])
+        self.set_steady_tempo(bpm, first_beat_s=first_beat_s)
+        new_map, new_start_s = self.tempo_map, self.song_start_s
+
+        def moved(beat: float, move: Callable[[float], float]) -> float:
+            """Return the new beat of something, by way of its time in the song."""
+            return new_map.beat_at(move(old_map.time_at(beat) - old_start_s) + new_start_s)
+
+        for track in tracks:
+            move = moves.get(track, lambda time_s: time_s + otherwise_s)
+            self._project.move_events(track, partial(moved, move=move), length_s=new_start_s + song_length_s)
+        self.rebuild_beat_track(length_s=new_start_s + song_length_s)
+
     def add_stem(self, name: str, audio: Path) -> None:
         """Add a muted track playing another stem of the song, in time with the others."""
         if name in self._project.track_names:
@@ -74,6 +106,29 @@ class ChartingProject:
     def replace_part(self, track: str, notes: Iterable[Note], *, length_s: float) -> None:
         """Replace the notes of an instrument's part."""
         self._project.replace_notes(track, notes, length_s=length_s)
+
+    def outline(self, sections: Mapping[str, float], *, end_s: float | None = None) -> None:
+        """Write where the song's sections start and where it ends, and cut its stems there.
+
+        Times are in the song's own time. Without an end, the song lasts as long as its audio.
+        """
+        start_s = self.song_start_s
+        end_s = min(end_s or float("inf"), *(self._project.audio_length_s(track) for track in self.stem_tracks))
+        if late := [name for name, at_s in sections.items() if at_s >= end_s]:
+            raise PipelineError(f"{late[0]} starts after the song ends")
+        end_beat = self.tempo_map.beat_at(start_s + end_s)
+        texts = [
+            (self.tempo_map.beat_at(start_s), "[music_start]"),
+            *((round(self.tempo_map.beat_at(start_s + at_s)), f"[prc_{name}]") for name, at_s in sections.items()),
+            (end_beat - self._MUSIC_END_BEATS, "[music_end]"),
+            (end_beat, "[end]"),
+        ]
+        self._project.replace_texts(
+            self._EVENTS_TRACK, texts, length_s=start_s + end_s, keep={self._EVENTS_TRACK, "[crowd_normal]"}
+        )
+        for track in self.stem_tracks:
+            self._project.shorten_audio(track, end_s)
+        self.rebuild_beat_track(length_s=start_s + end_s)
 
     def rebuild_beat_track(self, *, length_s: float) -> None:
         """Write a downbeat to start each bar and an upbeat on every other beat, if there is a beat track."""

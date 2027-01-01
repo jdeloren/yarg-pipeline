@@ -5,10 +5,17 @@ from typing import Annotated
 
 import typer
 
+from yarg_pipeline.audio.tempo_finder import TempoFinder
+from yarg_pipeline.charting.grid import Grid
+from yarg_pipeline.charting.profile import load_profile
 from yarg_pipeline.reaper.charting_project import ChartingProject
 from yarg_pipeline.reaper.legacy_project import LegacyProject
+from yarg_pipeline.separation.uvr import find_stems
+from yarg_pipeline.workflows.retimer import Retimer
 
 app = typer.Typer(help="Work with REAPER projects.", no_args_is_help=True)
+
+PARTS = {"PART DRUMS": "drums", "PART BASS": "bass", "PART GUITAR": "guitar"}
 
 
 @app.callback()
@@ -35,4 +42,42 @@ def add_stem(
     copy = ChartingProject(project)
     copy.add_stem(name, stem)
     copy.save_copy(out)
+    typer.echo(out)
+
+
+@app.command()
+def outline(
+    project: Annotated[Path, typer.Argument(help="The project to copy.")],
+    out: Annotated[Path, typer.Argument(help="The new project, in the same folder.")],
+    profile: Annotated[Path, typer.Argument(help="The file of charting choices that lists the song's sections.")],
+) -> None:
+    """Write a song's sections and its end into a copy of a project."""
+    song = load_profile(profile).song
+    copy = ChartingProject(project)
+    copy.outline({section.name: section.at_s for section in song.sections}, end_s=song.end_s)
+    copy.save_copy(out)
+    typer.echo(f"{len(song.sections)} sections written to {out}")
+
+
+@app.command()
+def retime(
+    project: Annotated[Path, typer.Argument(help="The project to copy.")],
+    out: Annotated[Path, typer.Argument(help="The new project, in the same folder.")],
+    stems: Annotated[Path, typer.Argument(help="The folder `audio split` made from the song.")],
+    *,
+    bpm: Annotated[float, typer.Option(help="The song's rough tempo.")],
+    grid: Annotated[str, typer.Option(help="Parts of a beat notes may fall on; the smallest is preferred.")] = "3,4",
+) -> None:
+    """Put the drums, bass and guitar you charted on the song's own steady beat, in a copy."""
+    files = find_stems(stems)
+    tempo = TempoFinder(files["drums"]).near(bpm)
+    typer.echo(
+        f"{tempo.bpm:.3f} BPM, first beat at {tempo.first_beat_s:.3f} s, strays {tempo.worst_drift_s * 1000:.0f} ms"
+    )
+    retimer = Retimer(project, out, tempo, Grid(tuple(int(part) for part in grid.split(","))))
+    for track, stem in PARTS.items():
+        notes = retimer.add(track, files[stem])
+        unsure = [note for note in notes if note.attack < 1]
+        typer.echo(f"{track}: {len(notes)} moved, {len(unsure)} to a quiet spot")
+    retimer.save()
     typer.echo(out)

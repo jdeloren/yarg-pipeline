@@ -30,3 +30,13 @@ def test_two_hands_play_the_strongest_hits_and_feet_are_free():
     hits = DrumPart((*struck, DrumHit(1.02, GREEN, strength=0.8))).playable().hits
     assert {hit.lane for hit in hits} == {KICK, RED, GREEN}
     assert len({hit.time_s for hit in hits}) == 1
+
+
+def test_of_crowded_cymbals_the_one_struck_with_a_drum_is_kept():
+    hits = (DrumHit(1.0, RED), DrumHit(1.0, YELLOW, strength=0.5), DrumHit(1.1, YELLOW), DrumHit(1.4, GREEN))
+    assert [(hit.time_s, hit.lane) for hit in DrumPart(hits, 0.15).playable().hits] == [
+        (1.0, RED),
+        (1.0, YELLOW),
+        (1.4, GREEN),
+    ]
+    assert len(DrumPart(hits).playable()) == 4

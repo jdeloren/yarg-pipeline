@@ -4,7 +4,7 @@ It works on the project's text, so everything it does not name (effects, colors,
 """
 
 import re
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Container, Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import ClassVar
 from uuid import uuid4
@@ -93,6 +93,10 @@ class Project:
         """Return when each audio item on a track starts."""
         return [float(self._lines[index].split()[1]) for index in self._audio_position_lines(track)]
 
+    def audio_length_s(self, track: str) -> float:
+        """Return how long a track's first audio item is."""
+        return float(self._lines[self._audio_length_line(track)].split()[1])
+
     def move_audio(self, track: str, positions_s: Iterable[float]) -> None:
         """Move a track's audio items to new start times, in order; items past the last time stay."""
         for index, position_s in zip(self._audio_position_lines(track), positions_s, strict=False):
@@ -111,16 +115,58 @@ class Project:
 
     def replace_notes(self, track: str, notes: Iterable[Note], *, length_s: float) -> None:
         """Replace a track's notes and stretch its item to a length, keeping the track's setup events."""
+        start, end = self._midi_span(track)
+        block = MidiSource.parse(self._lines[start:end])
+        self._lines[start:end] = block.lines_with(
+            notes, end_beat=self.tempo_map.beat_at(length_s), keep_text_before_beat=self._SETUP_BEATS
+        )
+        self._set_midi_length(track, length_s)
+
+    def replace_texts(
+        self, track: str, texts: Iterable[tuple[float, str]], *, length_s: float, keep: Container[str]
+    ) -> None:
+        """Replace a track's text events and stretch its item to a length, keeping the old texts named."""
+        start, end = self._midi_span(track)
+        block = MidiSource.parse(self._lines[start:end])
+        self._lines[start:end] = block.lines_with_texts(texts, end_beat=self.tempo_map.beat_at(length_s), keep=keep)
+        self._set_midi_length(track, length_s)
+
+    def shorten_audio(self, track: str, length_s: float) -> None:
+        """End a track's first audio item after a length, unless it is already over."""
+        if length_s < self.audio_length_s(track):
+            self._lines[self._audio_length_line(track)] = f"{self._LENGTH}{length_s:.9f}"
+
+    @property
+    def midi_tracks(self) -> list[str]:
+        """The tracks that hold MIDI."""
+        spans = {name: self._track_span(name) for name in self.track_names if name}
+        return [name for name, span in spans.items() if self._MIDI_SOURCE in map(str.strip, self._lines[slice(*span)])]
+
+    def note_beats(self, track: str, pitches: Container[int]) -> list[float]:
+        """Return the beats on which a track's notes of these pitches start."""
+        return MidiSource.note_beats(self._lines[slice(*self._midi_span(track))], pitches)
+
+    def move_events(self, track: str, move: Callable[[float], float], *, length_s: float) -> None:
+        """Move everything on a MIDI track from its beat to another, except the setup before the song."""
+        start, end = self._midi_span(track)
+        self._lines[start:end] = MidiSource.moved(
+            self._lines[start:end], lambda beat: beat if beat < self._SETUP_BEATS else move(beat)
+        )
+        self._set_midi_length(track, length_s)
+
+    def _midi_span(self, track: str) -> tuple[int, int]:
+        """Return the indexes of the first line inside a track's MIDI block and the line that closes it."""
         track_start, track_end = self._track_span(track)
         source = self._find(lambda line: line.strip() == self._MIDI_SOURCE, after=track_start, before=track_end)
         if source is None:
             raise PipelineError(f"{track} has no MIDI item")
         source_end = self._find(lambda line: line == self._SOURCE_END, after=source, before=track_end)
-        block = MidiSource.parse(self._lines[source + 1 : source_end])
-        self._lines[source + 1 : source_end] = block.lines_with(
-            notes, end_beat=self.tempo_map.beat_at(length_s), keep_text_before_beat=self._SETUP_BEATS
-        )
-        length = max(index for index in range(track_start, source) if self._lines[index].startswith(self._LENGTH))
+        return source + 1, track_end if source_end is None else source_end
+
+    def _set_midi_length(self, track: str, length_s: float) -> None:
+        """Stretch a track's MIDI item to a length."""
+        before = range(self._track_span(track)[0], self._midi_span(track)[0])
+        length = max(index for index in before if self._lines[index].startswith(self._LENGTH))
         self._lines[length] = f"{self._LENGTH}{length_s:.9f}"
 
     def _retargeted(self, line: str, name: str, audio: Path) -> str:
@@ -161,6 +207,14 @@ class Project:
             elif position is not None and self._is_audio_source(line):
                 found.append(position)
         return found
+
+    def _audio_length_line(self, track: str) -> int:
+        """Return the index of the length of a track's first audio item."""
+        position = self._audio_position_lines(track)[0]
+        length = self._find(lambda line: line.startswith(self._LENGTH), after=position)
+        if length is None:
+            raise PipelineError(f"{track} has an item without a length")
+        return length
 
     def _tempo_point_lines(self) -> Sequence[int]:
         """Return the index of each tempo change."""

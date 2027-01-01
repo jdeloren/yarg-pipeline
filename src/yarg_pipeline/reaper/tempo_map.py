@@ -20,6 +20,11 @@ class TempoMap:
 
     points: tuple[TempoPoint, ...]
 
+    @property
+    def is_steady(self) -> bool:
+        """Whether the project keeps one tempo throughout."""
+        return len({point.bpm for point in self.points}) == 1
+
     def beat_at(self, time_s: float) -> float:
         """Return the beat playing at a time."""
         index = self._last_at_or_before([point.time_s for point in self.points], time_s)

@@ -60,12 +60,12 @@ class RepickListener:
         return [float(peak) / self._FRAMES_PER_S for peak in peaks]
 
     def _missed(self, time_s: float, strums: Sequence[Strum], starts: NDArray[np.float64]) -> Strum | None:
-        """Return the strum a stroke makes, or None if it is already there or nothing is ringing."""
+        """Return the strum a stroke makes, or None if it is already there or no single string is ringing."""
         after = int(np.searchsorted(starts, time_s))
         if after == 0 or np.abs(starts - time_s).min() < self._SAME_STROKE_S:
             return None
         ringing = strums[after - 1]
-        if time_s - ringing.start_s > self._STILL_RINGING_S:
+        if ringing.chord or time_s - ringing.start_s > self._STILL_RINGING_S:
             return None
         return replace(ringing, start_s=time_s, end_s=time_s + self._SAME_STROKE_S, strength=self._STRENGTH)
 

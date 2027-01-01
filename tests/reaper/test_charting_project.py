@@ -60,3 +60,19 @@ def test_a_stem_is_added_muted_in_time_and_with_its_own_ids(project_file, tmp_pa
         copy.add_stem("drums", tmp_path / "guitar.wav")
     with pytest.raises(PipelineError, match="is not a"):
         copy.add_stem("other", tmp_path / "missing.wav")
+
+
+def test_an_outline_writes_the_sections_and_cuts_the_song_at_its_end(project_file, tmp_path):
+    text = project_file.read_text(encoding="utf-8").replace("NAME BEAT", "NAME EVENTS")
+    project_file.write_text(text, encoding="utf-8")
+    project = ChartingProject(project_file)
+    stem = project.stem_tracks[0]
+    length_s = Project(text).audio_length_s(stem)
+    project.outline({"intro": 0, "verse_1": length_s / 4}, end_s=length_s / 2)
+    project.save_copy(tmp_path / "out.rpp")
+    made = Project((tmp_path / "out.rpp").read_text(encoding="utf-8"))
+    order = [made.text.index(f" [{name}]") for name in ("prc_intro", "prc_verse_1", "music_end", "end")]
+    assert order == sorted(order)
+    assert made.audio_length_s(stem) == pytest.approx(length_s / 2)
+    with pytest.raises(PipelineError, match="solo starts after the song ends"):
+        project.outline({"solo": length_s})

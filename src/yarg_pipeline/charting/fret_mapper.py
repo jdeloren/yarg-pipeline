@@ -6,8 +6,10 @@ from dataclasses import dataclass, field
 import numpy as np
 from numpy.typing import NDArray
 
+from yarg_pipeline.charting.chord_shapes import ChordShapes
 from yarg_pipeline.charting.riff_finder import RiffFinder
-from yarg_pipeline.transcription.strum import FIFTH, OCTAVE, Strum
+from yarg_pipeline.transcription.chord import OCTAVE
+from yarg_pipeline.transcription.strum import FIFTH, Strum
 
 
 @dataclass(frozen=True)
@@ -17,7 +19,7 @@ class FretMapper:
     Frets rise and fall with the pitch, and a repeated pitch keeps its fret. Each strum is also drawn to
     where its pitch sits in the range of the music around it, so a part that climbs the neck moves the
     hand with it, and a riff that returns is drawn to the frets it had the first time. Of all ways
-    through, the cheapest is chosen.
+    through, the cheapest is chosen. A strum that is part of a chord gets that chord's one shape.
     """
 
     lanes: int = 5
@@ -32,14 +34,23 @@ class FretMapper:
     rest_share: float = 0.2
     riff_cost: float = 4.0
     riffs: RiffFinder = field(default_factory=RiffFinder)
+    chords: ChordShapes = field(default_factory=ChordShapes)
 
     def frets(self, strums: Sequence[Strum], beats: Sequence[float]) -> list[tuple[int, ...]]:
         """Return the lanes each strum is fretted on, lowest first."""
         if not strums:
             return []
-        shapes = [self.shape(strum) for strum in strums]
+        by_chord = self.chords.frets([strum.chord for strum in strums if strum.chord])
+        held = [by_chord[strum.chord] if strum.chord else None for strum in strums]
+        shapes = [
+            tuple(lane - lanes[0] for lane in lanes) if lanes else self.shape(strum)
+            for strum, lanes in zip(strums, held, strict=True)
+        ]
         anchors = self._anchors(strums, np.asarray(beats))
         place_costs = [self._place_costs(shape, anchor) for shape, anchor in zip(shapes, anchors, strict=True)]
+        for costs, lanes in zip(place_costs, held, strict=True):
+            if lanes:
+                costs[np.arange(self.lanes) != lanes[0]] = np.inf
         first = self._cheapest_places(strums, beats, place_costs)
         for index, twin in self.riffs.first_times(strums, beats).items():
             place_costs[index] = place_costs[index] + self.riff_cost * np.abs(np.arange(self.lanes) - first[twin])

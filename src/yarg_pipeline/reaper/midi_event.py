@@ -1,5 +1,6 @@
 """One event in a project's MIDI, as REAPER writes it."""
 
+import base64
 from collections.abc import Iterable
 from dataclasses import dataclass
 from enum import IntEnum
@@ -28,6 +29,7 @@ class MidiEvent:
 
     _INDENT: ClassVar[str] = " " * 8
     _END_OF_ITEM: ClassVar[str] = "b0 7b 00"
+    _TEXT_META: ClassVar[bytes] = b"\xff\x01"
 
     @classmethod
     def for_note(cls, note: Note) -> "tuple[MidiEvent, MidiEvent]":
@@ -37,6 +39,17 @@ class MidiEvent:
         return (
             cls(start, EventRank.NOTE_ON, f"90 {note.pitch:02x} {note.velocity:02x}"),
             cls(end, EventRank.NOTE_OFF, f"80 {note.pitch:02x} 00"),
+        )
+
+    @classmethod
+    def for_text(cls, beat: float, text: str) -> "MidiEvent":
+        """Return a text event, such as `[music_start]`."""
+        payload = base64.b64encode(cls._TEXT_META + text.encode()).decode("ascii")
+        return cls(
+            round(beat * TICKS_PER_BEAT),
+            EventRank.TEXT,
+            f"0 0 0 1 {text}",
+            (f"{cls._INDENT}  {payload}", f"{cls._INDENT}>"),
         )
 
     @classmethod

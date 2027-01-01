@@ -53,13 +53,19 @@ class DrumProfile(Choices):
     """How drums are charted.
 
     `sensitivity` is how strong a hit must be to be charted, as a share of that piece's loudest: lower
-    charts more notes. `gates` are for pieces that ring; the rest have none. `grid_divisions` are the
-    parts of a beat notes may snap to.
+    charts more notes. Pieces in `leave_out` are not charted at all. `gates` are for pieces that ring;
+    the rest have none. `grid_divisions` are the parts of a beat notes may snap to.
+    A hit within `echo_s` of one on the same piece, and no more than `max_echo_share` as strong, is its echo.
+    Of cymbals closer than `fastest_cymbals_s`, one is charted: the one struck with a drum, or the stronger.
     """
 
+    leave_out: frozenset[KitPiece] = frozenset()
     sensitivity: Mapping[KitPiece, Share] = {}
     gates: Mapping[KitPiece, Gate] = {}
     cymbal_lanes: Mapping[Cymbal, CymbalLane] = {}
+    echo_s: Annotated[float, Field(ge=0)] = 0.12
+    max_echo_share: Annotated[float, Field(ge=0, le=1)] = 0.5
+    fastest_cymbals_s: Annotated[float, Field(ge=0)] = 0
     grid_divisions: GridDivisions = (3, 4, 6, 8)
 
     @field_validator("sensitivity")
@@ -84,15 +90,23 @@ class DrumProfile(Choices):
 class GuitarProfile(Choices):
     """How guitar is charted.
 
-    `sensitivity` is how sure the note detector must be of a note. `min_lead_db` is how much louder a note
+    `sensitivity` is how sure the note detector must be of a note. Strums more than `max_below_usual_db`
+    quieter than the song's usual one are left out. `min_lead_db` is how much louder a note
     must be in the guitar than in an instrument that leaks into it; below 0 it may be a little quieter.
     `heard_late_s` is how late the detector hears a note. Notes within `together_s` are one strum, and
     `min_fifth_db` is how clearly a fifth must sound to make it a power chord.
     `min_repick_db` is how sharp a pick stroke must be to add a note the detector missed; lower adds more.
     Strokes closer than `fastest_picking_s` are one. Notes shorter than `min_sustain_beats` have no tail.
+    `min_brush_share` is how much sound a strum must start, as a share of a chord close by; 0 keeps every
+    brushed string.
+    `chord_change_cost` is how different strums must sound to be a new chord; higher changes less often.
+    `chord_likeness` is how alike two stretches must sound to be one chord; lower makes fewer chords.
+    `chord_share` is how much of a stretch must be struck several strings at once; higher charts more of a
+    song as single notes.
     """
 
     sensitivity: Share = 0.4
+    max_below_usual_db: Positive = 20
     min_lead_db: float = -3
     heard_late_s: Annotated[float, Field(ge=0)] = 0.025
     together_s: Positive = 0.05
@@ -100,13 +114,43 @@ class GuitarProfile(Choices):
     min_repick_db: Positive = 19
     fastest_picking_s: Positive = 0.11
     min_sustain_beats: Positive = 0.75
+    min_brush_share: Annotated[float, Field(ge=0, le=1)] = 0.62
+    chord_change_cost: Positive = 0.3
+    chord_likeness: Share = 0.75
+    chord_share: Share = 0.3
     most_strums_per_s: Annotated[int, Field(gt=0)] = 6
     grid_divisions: GridDivisions = (3, 4, 6, 8)
+
+
+class SectionGuitar(Choices):
+    """What a section's guitar does differently from the rest of the song; see `GuitarProfile`."""
+
+    sensitivity: Share | None = None
+    min_brush_share: Annotated[float, Field(ge=0, le=1)] | None = None
+
+
+class Section(Choices):
+    """A named section, when it starts, and any choices of its own."""
+
+    name: Annotated[str, Field(pattern=r"^[a-z0-9_]+$")]
+    at_s: Annotated[float, Field(ge=0)]
+    guitar: SectionGuitar = SectionGuitar()
+
+
+class SongProfile(Choices):
+    """What is true of a whole song. Times are seconds into its audio, whatever project it is in.
+
+    Nothing is charted after `end_s`, such as a hidden track.
+    """
+
+    end_s: Positive | None = None
+    sections: tuple[Section, ...] = ()
 
 
 class ChartProfile(Choices):
     """How every part of a song is charted."""
 
+    song: SongProfile = SongProfile()
     drums: DrumProfile = DrumProfile()
     guitar: GuitarProfile = GuitarProfile()
 

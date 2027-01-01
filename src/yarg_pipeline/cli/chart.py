@@ -36,8 +36,9 @@ def drums(
 ) -> None:
     """Draft Expert pro drums."""
     tempo = None if bpm is None else TempoFinder(stem).near(bpm)
-    drafter = Drafter(project, out, tempo)
-    hit_count = drafter.add(Drums(find_stems(kit), load_profile(profile).drums))
+    choices = load_profile(profile)
+    drafter = Drafter(project, out, tempo, end_s=choices.song.end_s)
+    hit_count = drafter.add(Drums(find_stems(kit), choices.drums))
     drafter.save()
     if tempo:
         typer.echo(f"tempo {tempo.bpm:.3f} BPM, within {tempo.worst_drift_s * 1000:.0f} ms throughout")
@@ -55,7 +56,10 @@ def guitar(
     profile: Annotated[Path | None, typer.Option(help="A file of charting choices. Leave out for the default.")] = None,
 ) -> None:
     """Draft Expert guitar, on the beats the project already has."""
-    drafter = Drafter(project, out, on_grid=True)
-    strum_count = drafter.add(Guitar(stem, read_notes(notes), load_profile(profile).guitar, rival=rival))
+    choices = load_profile(profile)
+    drafter = Drafter(project, out, on_grid=True, end_s=choices.song.end_s)
+    strum_count = drafter.add(
+        Guitar(stem, read_notes(notes), choices.guitar, rival=rival, sections=choices.song.sections)
+    )
     drafter.save()
     typer.echo(f"{strum_count} strums written to {out}")

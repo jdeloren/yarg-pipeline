@@ -8,6 +8,7 @@ import numpy as np
 import soundfile as sf
 from numpy.typing import NDArray
 
+from yarg_pipeline.audio.echo_filter import EchoFilter
 from yarg_pipeline.audio.onsets import Onset, find_onsets
 from yarg_pipeline.audio.ringing_gate import RingingGate
 from yarg_pipeline.charting.drum_part import BLUE, GREEN, KICK, RED, YELLOW, DrumHit, DrumPart
@@ -42,10 +43,15 @@ class Drums:
 
     def listen(self) -> DrumPart:
         """Return a playable part, ignoring stems that are not drums."""
-        hits = [hit for piece in self._profile.sensitivity for hit in self._piece_hits(piece)]
+        hits = [hit for piece in self._played for hit in self._piece_hits(piece)]
         if not hits:
             raise PipelineError("no drum hits found")
-        return DrumPart(tuple(hits)).playable()
+        return DrumPart(tuple(hits), self._profile.fastest_cymbals_s).playable()
+
+    @property
+    def _played(self) -> list[KitPiece]:
+        """The kit pieces to chart."""
+        return [piece for piece in self._profile.sensitivity if piece not in self._profile.leave_out]
 
     def _piece_hits(self, piece: KitPiece) -> list[DrumHit]:
         """Return the hits of one kit piece, if the song has it."""
@@ -61,10 +67,11 @@ class Drums:
 
     def _piece_onsets(self, piece: KitPiece, stem: Path) -> list[Onset]:
         """Return when a piece is struck, without the ringing of pieces that have a gate."""
+        echoes = EchoFilter(within_s=self._profile.echo_s, max_share=self._profile.max_echo_share)
         gate = self._profile.gates.get(piece)
         onsets = find_onsets(stem, sensitivity=self._profile.sensitivity[piece], keep_ripples=gate is not None)
         if gate is None:
-            return onsets
+            return echoes.passed(onsets)
         return RingingGate(stem, min_rise_db=gate.min_rise_db, hold_s=gate.hold_s).passed(onsets)
 
     @property

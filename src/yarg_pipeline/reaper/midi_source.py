@@ -1,7 +1,7 @@
 """The MIDI block inside a project's item."""
 
 import re
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Container, Iterable, Sequence
 from dataclasses import dataclass
 from typing import ClassVar
 
@@ -18,7 +18,39 @@ class MidiSource:
     settings_after: tuple[str, ...]
 
     _TEXT_EVENT: ClassVar[re.Pattern[str]] = re.compile(r"\s*<X (\d+) (.*)")
+    _ANY_EVENT: ClassVar[re.Pattern[str]] = re.compile(r"(\s*(?:<[Xx]|[Ee]m?)) (\d+)( .*)")
     _SHORT_EVENT: ClassVar[re.Pattern[str]] = re.compile(r"\s*[Ee]m? (\d+) (.*)")
+
+    @classmethod
+    def note_beats(cls, lines: Sequence[str], pitches: Container[int]) -> list[float]:
+        """Return the beats on which notes of any of these pitches start, in order."""
+        beats: list[float] = []
+        tick = 0
+        for line in lines:
+            if not (match := cls._ANY_EVENT.match(line)):
+                continue
+            tick += int(match[2])
+            content = match[3].split()
+            is_start = content[0].startswith("9") and content[2] != "00"
+            if is_start and int(content[1], 16) in pitches and tick / TICKS_PER_BEAT not in beats[-1:]:
+                beats.append(tick / TICKS_PER_BEAT)
+        return beats
+
+    @classmethod
+    def moved(cls, lines: Sequence[str], move: Callable[[float], float]) -> list[str]:
+        """Return a block's lines with every event moved from its beat to another, none passing another."""
+        moved: list[str] = []
+        tick = new_tick = 0
+        for line in lines:
+            match = cls._ANY_EVENT.match(line)
+            if match:
+                tick += int(match[2])
+                target = max(new_tick, round(move(tick / TICKS_PER_BEAT) * TICKS_PER_BEAT))
+                moved.append(f"{match[1]} {target - new_tick}{match[3]}")
+                new_tick = target
+            else:
+                moved.append(line)
+        return moved
 
     @classmethod
     def parse(cls, lines: Sequence[str]) -> "MidiSource":
@@ -49,6 +81,16 @@ class MidiSource:
         events.sort(key=lambda event: (event.tick, event.rank))
         last_tick = max([round(end_beat * TICKS_PER_BEAT), *(event.tick for event in events)])
         events.append(MidiEvent.end_of_item(last_tick))
+        return [*self.settings_before, *MidiEvent.write(events), *self.settings_after]
+
+    def lines_with_texts(
+        self, texts: Iterable[tuple[float, str]], *, end_beat: float, keep: Container[str]
+    ) -> list[str]:
+        """Return the block's lines with only these text events, each on its beat, and any old ones to keep."""
+        kept = [event for event in self.text_events if event.content.split()[-1] in keep]
+        added = [MidiEvent.for_text(beat, text) for beat, text in texts]
+        events = sorted([*kept, *added], key=lambda event: event.tick)
+        events.append(MidiEvent.end_of_item(max(round(end_beat * TICKS_PER_BEAT), events[-1].tick)))
         return [*self.settings_before, *MidiEvent.write(events), *self.settings_after]
 
     @staticmethod

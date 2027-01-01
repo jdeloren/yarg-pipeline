@@ -20,6 +20,9 @@ class Part(Protocol):
     def delayed(self, seconds: float) -> Self:
         """Return the part starting later."""
 
+    def until(self, end_s: float) -> Self:
+        """Return the part without anything after a time."""
+
     def snapped(self, tempo_map: TempoMap, grid: Grid) -> Self:
         """Return the part on a grid, and still playable."""
 
