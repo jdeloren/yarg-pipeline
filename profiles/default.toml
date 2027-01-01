@@ -55,18 +55,14 @@ light_strum_db = 1.5            # how much softer than usual a light strum is
 most_strums_per_s = 6           # the weakest strums beyond this are left out
 grid_divisions = [3, 4, 6, 8]
 
-[bass]                          # each means what it does for guitar
-sensitivity = 0.4
+[bass]                          # those not explained mean what they do for guitar
+min_stroke_db = 2.5             # how much louder a repeated note must make the stem; lower charts softer ones
 max_below_usual_db = 20
-min_stroke_db = 1
-heard_late_s = 0
-together_s = 0.08
-min_repick_db = 19
 fastest_picking_s = 0.11
 min_sustain_beats = 0.75
 most_notes_per_s = 6
 lane_hold = 2                   # higher than for guitar, as a bass repeats its riffs
-lane_range_beats = 32
+lane_range_beats = 2.5          # short, so a riff keeps its shape when it moves to another chord
 grid_divisions = [3, 4, 6, 8]
 
 [vocals]

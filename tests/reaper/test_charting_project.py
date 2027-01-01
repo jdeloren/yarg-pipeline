@@ -76,3 +76,22 @@ def test_an_outline_writes_the_sections_and_cuts_the_song_at_its_end(project_fil
     assert made.audio_length_s(stem) == pytest.approx(length_s / 2)
     with pytest.raises(PipelineError, match="solo starts after the song ends"):
         project.outline({"solo": length_s})
+
+
+def test_new_stems_take_the_place_of_old_ones_and_only_one_of_each_is_heard(project_file, tmp_path):
+    for name in ("drums.wav", "bass.wav"):
+        (tmp_path / name).touch()
+    text = project_file.read_text("utf-8").replace("    NAME drums\n", "    NAME drums\n    MUTESOLO 0 0 0\n")
+    project_file.write_text(text, "utf-8")
+    project = ChartingProject(project_file)
+    project.add_stem("DRUMS (old)", tmp_path / "drums.wav")
+    project.use_stems({"drums": tmp_path / "drums.wav", "bass": tmp_path / "bass.wav"})
+    project.save_copy(tmp_path / "copy.rpp")
+    copy = ChartingProject(tmp_path / "copy.rpp")
+    assert copy.stem_tracks == ["drums", "DRUMS (old)", "BASS"]
+    assert copy.song_start_s == 4
+    made = (tmp_path / "copy.rpp").read_text("utf-8")
+    tracks = {name: made.split(f"NAME {name}\n")[1].split("<TRACK")[0] for name in ("drums", '"DRUMS (old)"', '"BASS"')}
+    assert ["MUTESOLO 0" in track for track in tracks.values()] == [True, False, True]
+    assert str((tmp_path / "drums.wav").resolve()) in tracks["drums"]
+    assert str((tmp_path / "bass.wav").resolve()) in tracks['"BASS"']

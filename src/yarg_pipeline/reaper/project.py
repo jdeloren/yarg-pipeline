@@ -113,6 +113,14 @@ class Project:
             text = text.replace(guid, f"{{{str(uuid4()).upper()}}}")
         self._lines[end:end] = text.splitlines()
 
+    def play_audio(self, track: str, audio: Path, *, is_muted: bool) -> None:
+        """Make a track's audio items play another file, where the old one was."""
+        start, end = self._track_span(track)
+        self._lines[start:end] = [
+            line if track_name(line) else self._retargeted(line, audio.name, audio, is_muted=is_muted)
+            for line in self._lines[start:end]
+        ]
+
     def replace_notes(
         self, track: str, notes: Iterable[Note], *, length_s: float, lyrics: Iterable[tuple[float, str]] = ()
     ) -> None:
@@ -171,7 +179,7 @@ class Project:
         length = max(index for index in before if self._lines[index].startswith(self._LENGTH))
         self._lines[length] = f"{self._LENGTH}{length_s:.9f}"
 
-    def _retargeted(self, line: str, name: str, audio: Path) -> str:
+    def _retargeted(self, line: str, name: str, audio: Path, *, is_muted: bool = True) -> str:
         """Return a track's line changed to name and play another file."""
         content = line.strip()
         indent = line[: len(line) - len(line.lstrip())]
@@ -180,7 +188,7 @@ class Project:
         if content.startswith("FILE "):
             return f'{indent}FILE "{audio}"'
         if content.startswith("MUTESOLO "):
-            return f"{indent}MUTESOLO 1 0 0"
+            return f"{indent}MUTESOLO {int(is_muted)} 0 0"
         if self._is_audio_source(line):
             return f"{indent}<SOURCE {self._SOURCE_TYPES[audio.suffix.lower()]}"
         return line

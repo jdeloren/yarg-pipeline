@@ -3,7 +3,9 @@ import json
 import sys
 from pathlib import Path
 
+import numpy as np
 import pytest
+import soundfile as sf
 from pydantic import TypeAdapter
 from tests.conftest import PROJECT
 
@@ -188,15 +190,21 @@ def test_lyrics_are_found_then_timed(monkeypatch, capsys, make_clicks, tmp_path)
     assert "no line is in doubt" in capsys.readouterr().out
 
 
-def test_bass_is_drafted_from_its_stem_and_notes(monkeypatch, capsys, project_file, make_clicks, tmp_path):
+def test_bass_is_drafted_from_its_stem(monkeypatch, capsys, project_file, make_clicks, tmp_path):
     project_file.write_text(PROJECT.replace('"PART DRUMS"', '"PART BASS"'), encoding="utf-8")
-    stem = make_clicks("bass.wav", [1.0, 2.0], 4)
-    found = [{"start_s": s, "end_s": s + 0.1, "pitch": p, "strength": 0.9} for s, p in ((1, 31), (1, 43), (2, 38))]
-    (tmp_path / "notes.json").write_text(json.dumps(found), encoding="utf-8")
-    arguments = [project_file, tmp_path / "b.rpp", "--stem", stem, "--notes", tmp_path / "notes.json"]
-    assert run(monkeypatch, "chart", "bass", *arguments) == 0
+    time_s = np.arange(44100 * 3) / 44100
+    sound = np.sin(2 * np.pi * 98 * time_s) * np.exp(-3 * (time_s % 1)) * (time_s >= 1)
+    sf.write(tmp_path / "bass.wav", 0.3 * sound, 44100)
+    assert run(monkeypatch, "chart", "bass", project_file, tmp_path / "b.rpp", "--stem", tmp_path / "bass.wav") == 0
     assert "2 notes written" in capsys.readouterr().out
-    (tmp_path / "notes.json").write_text("[]", encoding="utf-8")
-    arguments[1] = tmp_path / "c.rpp"
-    assert run(monkeypatch, "chart", "bass", *arguments) == 1
+    silence = make_clicks("silence.wav", [], 4)
+    assert run(monkeypatch, "chart", "bass", project_file, tmp_path / "c.rpp", "--stem", silence) == 1
     assert "no bass notes" in capsys.readouterr().err
+
+
+def test_a_folder_of_stems_is_played_in_a_copy(monkeypatch, capsys, project_file, make_clicks, tmp_path):
+    (tmp_path / "stems").mkdir()
+    make_clicks("drums.wav", [1.0], 4).rename(tmp_path / "stems" / "drums.wav")
+    assert run(monkeypatch, "project", "use-stems", project_file, tmp_path / "b.rpp", tmp_path / "stems") == 0
+    assert "drums now play" in capsys.readouterr().out
+    assert str(tmp_path / "stems" / "drums.wav") in (tmp_path / "b.rpp").read_text("utf-8")

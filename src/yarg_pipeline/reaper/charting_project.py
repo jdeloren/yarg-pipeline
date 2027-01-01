@@ -1,5 +1,6 @@
 """A REAPER project laid out for charting: stems, a count-in, a beat track and a part per instrument."""
 
+import re
 from collections.abc import Callable, Iterable, Mapping
 from functools import partial
 from pathlib import Path
@@ -102,6 +103,20 @@ class ChartingProject:
             raise PipelineError(f"{audio} is not a .wav or .flac file")
         _ = self.song_start_s
         self._project.add_audio_track(name, audio.resolve(), like=self.stem_tracks[-1])
+
+    def use_stems(self, stems: Mapping[str, Path]) -> None:
+        """Play these stems, each on the track named after it, so that what is heard is what was charted.
+
+        Where several tracks are for one stem, the first is heard and the rest are muted. A stem without a
+        track gets one.
+        """
+        for name, audio in stems.items():
+            tracks = [track for track in self.stem_tracks if re.search(rf"\b{re.escape(name)}\b", track, re.IGNORECASE)]
+            if not tracks:
+                tracks = [name.upper()]
+                self.add_stem(tracks[0], audio)
+            for track in tracks:
+                self._project.play_audio(track, audio.resolve(), is_muted=track != tracks[0])
 
     def replace_part(
         self, track: str, notes: Iterable[Note], *, length_s: float, lyrics: Iterable[tuple[float, str]] = ()

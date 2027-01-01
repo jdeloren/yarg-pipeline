@@ -135,19 +135,20 @@ class GuitarProfile(Choices):
 
 
 class BassProfile(Choices):
-    """How bass is charted: as single notes. Each choice means what it does for guitar; see `GuitarProfile`."""
+    """How bass is charted: as single notes, heard straight from its stem.
 
-    sensitivity: Share = 0.4
+    A new pitch is always a new note. The same pitch again is one only where the stem gets at least
+    `min_stroke_db` louder; lower charts softer ones. The other choices mean what they do for guitar; see
+    `GuitarProfile`.
+    """
+
+    min_stroke_db: Positive = 2.5
     max_below_usual_db: Positive = 20
-    min_stroke_db: Annotated[float, Field(ge=0)] = 1
-    heard_late_s: Annotated[float, Field(ge=0)] = 0.0
-    together_s: Positive = 0.08
-    min_repick_db: Positive = 19
     fastest_picking_s: Positive = 0.11
     min_sustain_beats: Positive = 0.75
     most_notes_per_s: Annotated[int, Field(gt=0)] = 6
     lane_hold: Positive = 2
-    lane_range_beats: Positive = 32
+    lane_range_beats: Positive = 2.5
     grid_divisions: GridDivisions = (3, 4, 6, 8)
 
 

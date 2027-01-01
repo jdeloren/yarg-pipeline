@@ -46,6 +46,20 @@ def add_stem(
 
 
 @app.command()
+def use_stems(
+    project: Annotated[Path, typer.Argument(help="The project to copy.")],
+    out: Annotated[Path, typer.Argument(help="The new project, in the same folder.")],
+    stems: Annotated[Path, typer.Argument(help="The folder `audio split` made.")],
+) -> None:
+    """Play the stems in a folder in a copy of a project, in place of its old ones."""
+    found = find_stems(stems)
+    copy = ChartingProject(project)
+    copy.use_stems(found)
+    copy.save_copy(out)
+    typer.echo(f"{', '.join(found)} now play in {out}")
+
+
+@app.command()
 def outline(
     project: Annotated[Path, typer.Argument(help="The project to copy.")],
     out: Annotated[Path, typer.Argument(help="The new project, in the same folder.")],

@@ -77,13 +77,12 @@ def bass(
     out: Annotated[Path, typer.Argument(help="The new project, in the same folder.")],
     *,
     stem: Annotated[Path, typer.Option(help="The bass stem.")],
-    notes: Annotated[Path, typer.Option(help="The file `audio notes` made from it.")],
     profile: Annotated[Path | None, typer.Option(help="A file of charting choices. Leave out for the default.")] = None,
 ) -> None:
     """Draft Expert bass, as single notes on the beats the project already has."""
     choices = load_profile(profile)
     drafter = Drafter(project, out, on_grid=True, end_s=choices.song.end_s)
-    note_count = drafter.add(Bass(stem, read_notes(notes), choices.bass))
+    note_count = drafter.add(Bass(stem, choices.bass))
     drafter.save()
     typer.echo(f"{note_count} notes written to {out}")
 

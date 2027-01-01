@@ -40,8 +40,9 @@ Run each as `uv run yarg-pipeline <command>`; add `--help` for its options.
 | `lyrics find <artist> <title> <stem> <new .lrc>` | Looks a song's words up on [LRCLIB](https://lrclib.net), into a file you can correct |
 | `lyrics time <vocal stem> <.lrc or .txt> <new .json>` | Splits the words into syllables, finds when each is sung, and lists the lines it is unsure of |
 | `chart vocals <project> <new project> --stem <vocal stem> --words <.json>` | Drafts lead vocals into a copy of a project, a note for each syllable |
-| `chart bass <project> <new project> --stem <bass stem> --notes <.json>` | Drafts Expert bass into a copy of a project, as single notes |
+| `chart bass <project> <new project> --stem <bass stem>` | Drafts Expert bass into a copy of a project, as single notes |
 | `project add-stem <project> <new project> <stem> <name>` | Adds a stem to a copy of a project, on a muted track |
+| `project use-stems <project> <new project> <stems folder>` | Plays newly split stems in a copy of a project, in place of its old ones |
 | `song check <song folder>` | Finds missing difficulties, details and audio, or a chart longer than the song |
 
 Choose the separation models in `yarg-pipeline.toml`, and which stems each makes; any model UVR 6
