@@ -159,6 +159,12 @@ class Project:
         if length_s < self.audio_length_s(track):
             self._lines[self._audio_length_line(track)] = f"{self._LENGTH}{length_s:.9f}"
 
+    def end_midi(self, track: str, length_s: float) -> None:
+        """End a track's MIDI item after a length, leaving what is on it as it is."""
+        start, end = self._midi_span(track)
+        self._lines[start:end] = MidiSource.lasting(self._lines[start:end], self.tempo_map.beat_at(length_s))
+        self._set_midi_length(track, length_s)
+
     @property
     def midi_tracks(self) -> list[str]:
         """The tracks that hold MIDI."""

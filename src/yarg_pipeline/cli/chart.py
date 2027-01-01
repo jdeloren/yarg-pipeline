@@ -68,12 +68,15 @@ def guitar(
     light_strums: Annotated[
         LightStrums | None, typer.Option(help="How light strums feel, throughout. Leave out for the profile's choice.")
     ] = None,
+    section: Annotated[
+        list[str] | None, typer.Option(help="Chart only this section of the profile, and keep the rest. Can repeat.")
+    ] = None,
     profile: Annotated[Path | None, typer.Option(help="A file of charting choices. Leave out for the default.")] = None,
 ) -> None:
     """Draft Expert guitar, on the beats the project already has."""
     choices = load_profile(profile)
     feel = choices.guitar.model_copy(update={"light_strums": light_strums} if light_strums else {})
-    drafter = Drafter(project, out, on_grid=True, end_s=choices.song.end_s)
+    drafter = Drafter(project, out, on_grid=True, end_s=choices.song.end_s, only=choices.song.spans(section or ()))
     strum_count = drafter.add(Guitar(stem, read_notes(notes), feel, rival=rival, sections=choices.song.sections))
     drafter.save()
     typer.echo(f"{strum_count} strums written to {out}")

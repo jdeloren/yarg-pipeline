@@ -20,6 +20,11 @@ class Loudness:
             mono = sosfiltfilt(butter(3, band_hz, "band", fs=self._rate, output="sos"), mono)
         self._energy = np.concatenate([[0.0], np.cumsum(mono**2)])
 
+    @property
+    def length_s(self) -> float:
+        """How long the stem is."""
+        return float((len(self._energy) - 1) / self._rate)
+
     def level_db(self, start_s: float, length_s: float) -> float:
         """Return how loud a moment is, in decibels below full scale."""
         last = len(self._energy) - 1

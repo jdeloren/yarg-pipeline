@@ -37,7 +37,7 @@ Run each as `uv run yarg-pipeline <command>`; add `--help` for its options.
 | `project outline <project> <new> <profile>` | Writes the song's sections and its end, from its profile, into a copy |
 | `project retime <project> <new> <stems folder> --bpm 92` | Puts a hand-made chart on the song's own steady beat, in a copy |
 | `chart drums <project> <new project> --stem <drum stem> --kit <kit folder>` | Drafts Expert pro drums into a copy of a project |
-| `chart guitar <project> <new project> --stem <guitar stem> --notes <.json>` | Drafts Expert guitar into a copy of a project, on the beats it has. `--rival <stem>` removes another instrument's leaking notes; `--light-strums two_notes` thins light strums throughout |
+| `chart guitar <project> <new project> --stem <guitar stem> --notes <.json>` | Drafts Expert guitar into a copy of a project, on the beats it has. `--rival <stem>` removes another instrument's leaking notes; `--light-strums two_notes` thins light strums throughout; `--section <name>` charts only that section again |
 | `lyrics find <artist> <title> <stem> <new .lrc>` | Looks a song's words up on [LRCLIB](https://lrclib.net), into a file you can correct |
 | `lyrics time <vocal stem> <.lrc or .txt> <new .json>` | Splits the words into syllables, finds when each is sung, and lists the lines it is unsure of |
 | `chart vocals <project> <new project> --stem <vocal stem> --words <.json>` | Drafts lead vocals into a copy of a project, a note for each syllable |

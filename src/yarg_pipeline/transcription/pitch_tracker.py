@@ -16,13 +16,18 @@ class PitchTracker:
     _WINDOW = 512
     _PITCH_HZ = (70, 900)
     _BLOCK_FRAMES = 2000
-    # A dip this deep is a repeat; the first one is the pitch, as later ones are octaves below.
-    _REPEATS = 0.15
+    # Of the lags at which a frame repeats, this many are weighed. Each octave lower costs this much, as a sound
+    # that repeats also repeats after twice as long, and each semitone of a leap this much, up to an octave.
+    _CANDIDATES = 5
+    _OCTAVE_COST = 0.04
+    _LEAP_COST = 0.01
+    _WIDEST_LEAP = 12
+    # A pitch this far below the loudest partial is not there. Two notes at once repeat together at such a pitch.
+    _ABSENT_BELOW_DB = 50
     # A frame is sung if it repeats at least this well, and is not far below the loudest singing.
     _LEAST_SUNG = 0.2
     _LOUD_PERCENTILE = 95
     _SILENCE_BELOW_DB = 35
-    _LONGEST_BREAK_S = 0.08
 
     def __init__(self, stem: Path) -> None:
         """Measure a vocal stem."""
@@ -38,31 +43,24 @@ class PitchTracker:
         heard: NDArray[np.float64] = np.where(self._is_sung[frames], self._pitches[frames], np.nan)
         return heard
 
-    def sung_until(self, start_s: float, latest_s: float) -> float:
-        """Return when singing that is under way at a time stops, hearing through short breaks."""
-        sung = np.flatnonzero(~np.isnan(self.pitches(start_s, latest_s)))
-        if not len(sung):
-            return start_s
-        breaks = np.flatnonzero(np.diff(sung) * self.FRAME_S > self._LONGEST_BREAK_S)
-        last = sung[breaks[0]] if len(breaks) else sung[-1]
-        return start_s + float(last + 1) * self.FRAME_S
-
     def _measure(
         self, sound: NDArray[np.float64]
     ) -> tuple[NDArray[np.float64], NDArray[np.float64], NDArray[np.float64]]:
         """Return each frame's pitch, how far it is from repeating exactly, and its loudness."""
         starts = np.rint(np.arange(0, len(sound) / self._RATE, self.FRAME_S) * self._RATE).astype(int)
         padded = np.pad(sound, (self._WINDOW, 2 * self._WINDOW))
-        pitches, clarity, levels = [], [], []
+        unlikeness, absences, levels = [], [], []
         for first in range(0, len(starts), self._BLOCK_FRAMES):
             rows = starts[first : first + self._BLOCK_FRAMES, None] + np.arange(2 * self._WINDOW)
             frames = padded[rows]
-            unlike = self._unlikeness(frames)
-            lags = self._first_dips(unlike)
-            pitches.append(69 + 12 * np.log2(self._RATE / self._refined(unlike, lags) / 440))
-            clarity.append(unlike[np.arange(len(lags)), lags])
+            unlikeness.append(self._unlikeness(frames))
+            absences.append(self._are_absent(frames))
             levels.append(10 * np.log10(np.mean(frames**2, axis=1) + 1e-12))
-        return np.concatenate(pitches), np.concatenate(clarity), np.concatenate(levels)
+        unlike, absent = np.concatenate(unlikeness), np.concatenate(absences)
+        lags = self._steadiest(unlike, absent)
+        pitches = 69 + 12 * np.log2(self._RATE / self._refined(unlike, lags) / 440)
+        rows = np.arange(len(lags))
+        return pitches, unlike[rows, lags] + absent[rows, lags], np.concatenate(levels)
 
     def _unlikeness(self, frames: NDArray[np.float64]) -> NDArray[np.float64]:
         """Return how unlike itself each frame is when shifted by each lag, as a share of the shorter lags."""
@@ -78,15 +76,38 @@ class PitchTracker:
         unlike[:, 0] = 1
         return unlike
 
-    def _first_dips(self, unlike: NDArray[np.float64]) -> NDArray[np.int64]:
-        """Return the lag at the bottom of each frame's first deep dip, or its deepest if none is deep."""
+    def _are_absent(self, frames: NDArray[np.float64]) -> NDArray[np.bool_]:
+        """Return whether each frame has no sound at the pitch of each lag."""
+        size = 4 * self._WINDOW
+        levels_db = 20 * np.log10(np.abs(np.fft.rfft(frames * np.hanning(frames.shape[1]), size)) + 1e-9)
+        bins = np.rint(size / np.maximum(np.arange(self._WINDOW), 2)).astype(int)
+        absent: NDArray[np.bool_] = levels_db[:, bins] < levels_db.max(axis=1, keepdims=True) - self._ABSENT_BELOW_DB
+        return absent
+
+    def _steadiest(self, unlike: NDArray[np.float64], absent: NDArray[np.bool_]) -> NDArray[np.int64]:
+        """Return each frame's lag on the path that repeats best and leaps least, as a voice glides.
+
+        On its own, a frame whose third overtone is loud can seem to repeat three times as fast as it does.
+        """
         lowest_hz, highest_hz = self._PITCH_HZ
         shortest, longest = self._RATE // highest_hz, self._RATE // lowest_hz
         lags = np.arange(shortest, longest)
         here, before, after = (unlike[:, lags + step] for step in (0, -1, 1))
-        bottoms = (here <= before) & (here <= after) & (here < self._REPEATS)
-        first = bottoms.argmax(axis=1)
-        return shortest + np.where(bottoms.any(axis=1), first, here.argmin(axis=1))
+        depths = np.where((here <= before) & (here <= after), here, 1 + here) + absent[:, lags]
+        chosen = np.argsort(depths, axis=1)[:, : self._CANDIDATES]
+        semitones = 12 * np.log2(lags[chosen])
+        costs = np.take_along_axis(depths, chosen, axis=1) + self._OCTAVE_COST * semitones / 12
+        came_from = np.zeros_like(chosen)
+        for frame in range(1, len(chosen)):
+            leaps = np.minimum(np.abs(semitones[frame][:, None] - semitones[frame - 1]), self._WIDEST_LEAP)
+            totals = costs[frame - 1] + self._LEAP_COST * leaps
+            came_from[frame] = totals.argmin(axis=1)
+            costs[frame] += totals.min(axis=1)
+        path = np.zeros(len(chosen), dtype=np.int64)
+        path[-1] = costs[-1].argmin()
+        for frame in range(len(chosen) - 1, 0, -1):
+            path[frame - 1] = came_from[frame, path[frame]]
+        return lags[chosen[np.arange(len(chosen)), path]]
 
     @staticmethod
     def _refined(unlike: NDArray[np.float64], lags: NDArray[np.int64]) -> NDArray[np.float64]:

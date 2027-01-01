@@ -63,8 +63,25 @@ exact time of each hit. Vocals never snap, as a voice does not follow the beat.
 | `end_s` | Nothing is charted after this, such as a hidden track |
 | `sections` | The `name` of each section and when it starts, `at_s`. `project outline` writes them into the project |
 
-A section can have its own `sensitivity` and `min_brush_share` for `guitar`. That is for a passage
-recorded differently, such as a quiet outro, not for changing the feel.
+A section can have its own choices for `guitar`. They are for a passage that is recorded or played
+differently, not for changing the feel.
+
+| A section where | Give it its own |
+| -- | -- |
+| The guitar is quiet or strummed lightly | `sensitivity`, `min_brush_share` |
+| The guitar plays alone, or nearly | `attacks` |
+
+`attacks` says what the strokes heard in the sound count for:
+
+| `attacks` | What is charted |
+| -- | -- |
+| `ignored` | What the note detector hears, as everywhere else |
+| `needed` | Only strums with a clear stroke, and strong strokes the detector missed |
+| `enough` | Every clear stroke, even a light or muted one, at the song's usual pace |
+| `quick` | The same, with room for strokes between the usual places of the grid |
+
+The end of "You & Me" can be heard in two ways. `enough` makes it plain triplets, as its tab is
+written. `quick` adds the light strums between them that are on the recording.
 
 ## Drums
 
@@ -158,23 +175,33 @@ Expert guitar, from `audio notes` and then `chart guitar`.
 
 ### How it is heard
 
-1. **Notes.** The note detector lists notes, and those it is less sure of than `sensitivity` are
-   left out. It hears them `heard_late_s` late, which is taken off.
-2. **Leaks.** With `--rival <stem>`, a note must be `min_lead_db` louder in the guitar than in that
-   instrument.
-3. **Strums.** Notes within `together_s` are one strum. A fifth must sound by `min_fifth_db` to make
-   a power chord.
-4. **Which count.** Left out are strums over `max_below_usual_db` quieter than usual, those that do
-   not make the stem `min_stroke_db` louder, and brushes of the strings that start less than
-   `min_brush_share` of the sound of a chord close by.
-5. **Chords.** A stretch is strummed chords if at least `chord_share` of it strikes several strings.
-   Strums must differ by `chord_change_cost` to be a new chord, and stretches as alike as
-   `chord_likeness` are the same one.
-6. **Missed strokes.** A pick stroke as sharp as `min_repick_db` adds a repeat the detector missed.
-   Strokes closer than `fastest_picking_s` are one.
-7. **Lanes for single notes.** `lane_hold` decides between following each step and keeping a pitch
-   on its lane. `lane_range_beats` is how much music around a note sets its range.
-8. **Tails.** A note held for `min_sustain_beats` or more has one.
+01. **Notes.** The note detector lists notes, and those it is less sure of than `sensitivity` are
+    left out. It hears them `heard_late_s` late, which is taken off.
+02. **Leaks.** With `--rival <stem>`, a note must be `min_lead_db` louder in the guitar than in that
+    instrument.
+03. **Strums.** Notes within `together_s` are one strum. A fifth must sound by `min_fifth_db` to
+    make a power chord.
+04. **Which count.** Left out are strums over `max_below_usual_db` quieter than usual, those that do
+    not make the stem `min_stroke_db` louder, and brushes of the strings that start less than
+    `min_brush_share` of the sound of a chord close by.
+05. **Chords.** A stretch is strummed chords if at least `chord_share` of it strikes several
+    strings. Strums must differ by `chord_change_cost` to be a new chord, and stretches as alike as
+    `chord_likeness` are the same one.
+06. **Missed strokes.** A pick stroke as sharp as `min_repick_db` adds a repeat the detector missed.
+    Strokes closer than `fastest_picking_s` are one.
+07. **Strokes.** Where a section counts `attacks`, the sound must jump by `min_attack_db` for a
+    stroke, and the strum is exactly there. A full band hides the strokes, so elsewhere they are
+    ignored.
+08. **Quick runs.** The hand cannot change chord within `min_change_s`. So in a run that quick the
+    chord changes only on the beat, and the strum just before that is left out.
+09. **Lanes for single notes.** `lane_hold` decides between following each step and keeping a pitch
+    on its lane. `lane_range_beats` is how much music around a note sets its range.
+10. **Tails.** A note held for `min_sustain_beats` or more has one.
+
+### Chart one section again
+
+`chart guitar --section outro` charts only that section of the profile. Every other Expert note
+stays as it is in the project, including any you moved by hand. Run `chart easier` after it.
 
 ### If you hear this
 
@@ -182,6 +209,8 @@ Expert guitar, from `audio notes` and then `chart guitar`.
 | -- | -- |
 | Strums missing | Lower `min_brush_share`, then `sensitivity` |
 | Repeated strums missing | Lower `min_repick_db` |
+| Strums you can't hear in a quiet section | Set `attacks = "needed"` for that section |
+| Quick strums missing where the guitar is alone | Set `attacks = "quick"` for that section |
 | Notes where the guitar is silent | Raise `sensitivity`, or use `--rival` for the instrument heard there |
 | Strums missing in heavy distortion | Set `min_stroke_db` to 0 |
 | Too fast to play | Lower `most_strums_per_s` |
@@ -234,13 +263,31 @@ Lead vocals, from `lyrics find`, `lyrics time` and then `chart vocals`.
 
 - **The words come from a file you can correct**, and each syllable is found in the recording.
 - **A syllable is one note** unless its pitch moves by `min_slide_semitones` and stays for
-  `min_slide_s`. Further notes of a syllable are marked `+`.
+  `min_slide_s`.
+- **A word whose note changes is split there.** With `split_at_note_changes`, "fly" on two notes is
+  `fl-y`, and "small" is `sma-ll`. Without it, and within a longer word, later notes are marked `+`.
+  "World" on three would be `wo-r-ld`.
+- **A part of a longer word** starts where the note changes to its own, as the "er" of "together"
+  does.
+- **A part of a word too brief to sing** lasts until the note changes, or is joined to the next
+  part.
+- **A syllable starts where the voice does.** The speech model can hear a long vowel well after it
+  starts. So a syllable starts where the voice came back after its last break. Where there is no
+  break, a long vowel starts where the pitch last moved.
+- **A note is held while the voice is heard**, even if it fades or its pitch is unclear. It stops
+  where the voice drops suddenly or falls silent, so notes the singer cuts short stay short.
+- **A word the speech model hardly heard** is put where the voice last came in before the next word.
+- **A last consonant can have a note of its own.** Where a vowel is held long and its last consonant
+  comes late, split the word there in the lyrics file, as in `ki-ds`. The consonants are then brief,
+  at the end of the word.
+- **A word with no clear pitch keeps the one before it.** That happens where the stem holds another
+  note at the same time, and is worth correcting by hand.
 - **Each line of the lyrics file is a phrase.**
 - Words in brackets are left out, as they are usually backing vocals. Harmonies are not charted yet.
 
 | In the draft | Change |
 | -- | -- |
-| A wrong word, or one split badly | Correct the lyrics file, with a hyphen where it splits, and run `lyrics time` again |
+| A wrong word, one not sung, or one split badly | Correct the lyrics file, with a hyphen where it splits, and run `lyrics time` again |
 | A slide charted as one note | Lower `min_slide_semitones` or `min_slide_s` |
 | One held note charted as several | Raise them |
 | A phrase too long to sing in one breath | Split its line in the lyrics file |

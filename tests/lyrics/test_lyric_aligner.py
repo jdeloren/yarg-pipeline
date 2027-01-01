@@ -26,7 +26,7 @@ def test_the_runner_is_given_the_syllables_and_its_answer_is_read(tmp_path, monk
 
     monkeypatch.setattr(lyric_aligner.subprocess, "run", run)
     assert [syllable.text for syllable in LyricAligner(SHEET).align(vocals, out)] == ["o-"]
-    assert given[0] == {"start_s": 1.0, "words": [["over"], ["here"]]}
+    assert given[0] == {"start_s": 1.0, "words": [["o-", "ver"], ["here"]]}
     assert given[1] == {"start_s": 4.0, "words": [["now"]]}
 
 

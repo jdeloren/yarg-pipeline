@@ -128,6 +128,11 @@ class ChartingProject:
         """Return the notes of a part."""
         return self._project.notes(track)
 
+    def difficulty_notes(self, track: str, difficulty: str) -> list[Note]:
+        """Return the notes of one difficulty of a part."""
+        lowest = DIFFICULTY_BASE_PITCH[difficulty]
+        return [note for note in self.notes(track) if lowest <= note.pitch < lowest + LANES_PER_DIFFICULTY]
+
     def replace_difficulty(self, track: str, difficulty: str, notes: Iterable[Note]) -> None:
         """Replace the notes of one difficulty of a part, leaving the rest of the part alone."""
         lowest = DIFFICULTY_BASE_PITCH[difficulty]
@@ -152,9 +157,16 @@ class ChartingProject:
         self._project.replace_texts(
             self._EVENTS_TRACK, texts, length_s=start_s + end_s, keep={self._EVENTS_TRACK, "[crowd_normal]"}
         )
-        for track in self.stem_tracks:
-            self._project.shorten_audio(track, end_s)
         self.rebuild_beat_track(length_s=start_s + end_s)
+        self.end_together(end_s)
+
+    def end_together(self, end_s: float | None = None) -> None:
+        """End every track when the song does, after `end_s` or else with its audio."""
+        length_s = min(end_s or float("inf"), *(self._project.audio_length_s(track) for track in self.stem_tracks))
+        for track in self.stem_tracks:
+            self._project.shorten_audio(track, length_s)
+        for track in self._project.midi_tracks:
+            self._project.end_midi(track, self.song_start_s + length_s)
 
     def rebuild_beat_track(self, *, length_s: float) -> None:
         """Write a downbeat to start each bar and an upbeat on every other beat, if there is a beat track."""

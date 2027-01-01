@@ -64,6 +64,19 @@ class MidiSource:
         return sum(int(match[2]) for match in map(cls._ANY_EVENT.match, lines) if match) / TICKS_PER_BEAT
 
     @classmethod
+    def lasting(cls, lines: Sequence[str], end_beat: float) -> list[str]:
+        """Return a block's lines with its end no sooner than a beat, and all else as it was."""
+        missing = round((end_beat - cls.last_beat(lines)) * TICKS_PER_BEAT)
+        last = max((index for index, line in enumerate(lines) if cls._SHORT_EVENT.match(line)), default=None)
+        if missing <= 0 or last is None:
+            return list(lines)
+        match = cls._SHORT_EVENT.match(lines[last])
+        assert match
+        first, after = match.span(1)
+        longer = f"{lines[last][:first]}{int(match[1]) + missing}{lines[last][after:]}"
+        return [*lines[:last], longer, *lines[last + 1 :]]
+
+    @classmethod
     def moved(cls, lines: Sequence[str], move: Callable[[float], float]) -> list[str]:
         """Return a block's lines with every event moved from its beat to another, none passing another."""
         moved: list[str] = []

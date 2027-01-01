@@ -3,7 +3,8 @@ from pathlib import Path
 
 import pytest
 
-from yarg_pipeline.charting.profile import ChartProfile, Choices, Gate, Section, load_profile
+from yarg_pipeline.charting.attacks import Attacks
+from yarg_pipeline.charting.profile import ChartProfile, Choices, Gate, GuitarProfile, Section, load_profile
 from yarg_pipeline.errors import PipelineError
 
 
@@ -45,3 +46,11 @@ def test_every_setting_is_explained_in_the_guide():
     guide = (Path(__file__).parents[2] / "docs" / "CHARTING.md").read_text(encoding="utf-8")
     names = {name for group in (ChartProfile, Section, Gate) for name in settings(group)}
     assert not [name for name in sorted(names) if f"`{name}`" not in guide]
+
+
+def test_quick_strokes_get_places_between_the_usual_ones():
+    usual = GuitarProfile(grid_divisions=(3,))
+    assert usual.for_attacks() == usual
+    enough, quick = (usual.model_copy(update={"attacks": x}).for_attacks() for x in (Attacks.ENOUGH, Attacks.QUICK))
+    assert (enough.grid_divisions, quick.grid_divisions) == ((3,), (3, 6))
+    assert enough.fastest_picking_s == quick.fastest_picking_s < usual.fastest_picking_s

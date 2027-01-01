@@ -1,11 +1,14 @@
 """A guitar part: the strums a guitarist plays, and the notes that chart them."""
 
+from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
 from typing import ClassVar
 
 from yarg_pipeline.charting.fret_mapper import FretMapper
 from yarg_pipeline.charting.grid import Grid
+from yarg_pipeline.charting.passage import Passage
+from yarg_pipeline.charting.quick_runs import QuickRuns
 from yarg_pipeline.charting.strum_feel import StrumFeel
 from yarg_pipeline.midi import DIFFICULTY_BASE_PITCH, Note
 from yarg_pipeline.reaper.tempo_map import TempoMap
@@ -14,13 +17,15 @@ from yarg_pipeline.transcription.strum import Strum
 
 @dataclass(frozen=True)
 class GuitarPart:
-    """Strums in order of time."""
+    """Strums in order of time, and the passages with a pace of their own."""
 
     strums: tuple[Strum, ...]
     most_per_s: int = 6
     min_sustain_beats: float = 0.75
     mapper: FretMapper = field(default_factory=FretMapper)
     feel: StrumFeel = field(default_factory=StrumFeel)
+    passages: tuple[Passage, ...] = ()
+    runs: QuickRuns = field(default_factory=QuickRuns)
 
     _SHORT_BEATS: ClassVar[float] = 1 / 8
 
@@ -35,7 +40,11 @@ class GuitarPart:
 
     def delayed(self, seconds: float) -> "GuitarPart":
         """Return the part starting later."""
-        return replace(self, strums=tuple(self._moved(strum, strum.start_s + seconds) for strum in self.strums))
+        return replace(
+            self,
+            strums=tuple(self._moved(strum, strum.start_s + seconds) for strum in self.strums),
+            passages=tuple(passage.delayed(seconds) for passage in self.passages),
+        )
 
     def until(self, end_s: float) -> "GuitarPart":
         """Return the part without anything after a time."""
@@ -47,14 +56,25 @@ class GuitarPart:
         return replace(self, strums=self._thinned(self.strums))
 
     def snapped(self, tempo_map: TempoMap, grid: Grid) -> "GuitarPart":
-        """Return the part on a grid, keeping the stronger of strums that land together."""
-        beats = grid.snap(tempo_map.beat_at(strum.start_s) for strum in self.strums)
+        """Return the part on a grid, or its passages' own, keeping the stronger of strums that land together."""
+        by_grid: defaultdict[Grid, list[Strum]] = defaultdict(list)
+        for strum in self.strums:
+            passage = self._passage(strum)
+            by_grid[passage.grid if passage else grid].append(strum)
+        snapped = [
+            (beat, strum)
+            for own_grid, strums in by_grid.items()
+            for beat, strum in zip(
+                own_grid.snap(tempo_map.beat_at(strum.start_s) for strum in strums), strums, strict=True
+            )
+        ]
         by_beat: dict[float, Strum] = {}
-        for beat, strum in zip(beats, self.strums, strict=True):
+        for beat, strum in sorted(snapped, key=lambda placed: placed[0]):
             rival = by_beat.get(beat)
             if rival is None or strum.strength > rival.strength:
                 by_beat[beat] = self._moved(strum, tempo_map.time_at(beat))
-        return replace(self, strums=tuple(by_beat.values())).playable()
+        reachable = self.runs.playable(tuple(by_beat.values()), tuple(by_beat))
+        return replace(self, strums=tuple(reachable)).playable()
 
     def notes(self, tempo_map: TempoMap) -> list[Note]:
         """Return the part as Expert notes, each held only while it sounds and nothing follows."""
@@ -77,6 +97,10 @@ class GuitarPart:
         held = min(end, following - self._SHORT_BEATS) - beat
         return held if held >= self.min_sustain_beats else min(self._SHORT_BEATS, following - beat)
 
+    def _passage(self, strum: Strum) -> Passage | None:
+        """Return the passage a strum is in, if any."""
+        return next((passage for passage in self.passages if passage.holds(strum.start_s)), None)
+
     @staticmethod
     def _moved(strum: Strum, start_s: float) -> Strum:
         """Return a strum at a new time, as long as it was."""
@@ -91,6 +115,7 @@ class GuitarPart:
                 sum(start <= other < start + 1 for other in (*nearby, strum.start_s))
                 for start in (*nearby, strum.start_s)
             )
-            if max(crowds) <= self.most_per_s:
+            passage = self._passage(strum)
+            if max(crowds) <= (passage.most_per_s if passage else self.most_per_s):
                 kept.append(strum)
         return tuple(sorted(kept, key=lambda strum: strum.start_s))

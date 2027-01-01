@@ -4,12 +4,14 @@ The defaults suit most songs. A profile file names only what a song does differe
 """
 
 import tomllib
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
+from itertools import pairwise
 from pathlib import Path
 from typing import Annotated, ClassVar, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
+from yarg_pipeline.charting.attacks import Attacks
 from yarg_pipeline.charting.drum_thinner import Driver
 from yarg_pipeline.charting.strum_chooser import KeptStrums
 from yarg_pipeline.charting.strum_feel import LightStrums
@@ -116,6 +118,11 @@ class GuitarProfile(Choices):
     `min_fifth_db` is how clearly a fifth must sound to make it a power chord.
     `min_repick_db` is how sharp a pick stroke must be to add a note the detector missed; lower adds more.
     Strokes closer than `fastest_picking_s` are one. Notes shorter than `min_sustain_beats` have no tail.
+    `attacks` is what the strokes heard in the sound itself count for. `ignored` charts what the note detector
+    hears. `needed` also wants a stroke of `min_attack_db` for each strum. `enough` charts every clear stroke too,
+    however light, and `quick` even those between the usual places of the grid. They suit a bare guitar, as a
+    full band hides its strokes.
+    Chords change no sooner than `min_change_s` after a strum of another.
     `min_brush_share` is how much sound a strum must start, as a share of a chord close by; 0 keeps every
     brushed string.
     `chord_change_cost` is how different strums must sound to be a new chord; higher changes less often.
@@ -139,6 +146,9 @@ class GuitarProfile(Choices):
     min_repick_db: Positive = 19
     fastest_picking_s: Positive = 0.11
     min_sustain_beats: Positive = 0.75
+    attacks: Attacks = Attacks.IGNORED
+    min_attack_db: Positive = 12
+    min_change_s: Annotated[float, Field(ge=0)] = 0.15
     min_brush_share: Annotated[float, Field(ge=0, le=1)] = 0.62
     chord_change_cost: Positive = 0.3
     chord_likeness: Share = 0.75
@@ -149,6 +159,26 @@ class GuitarProfile(Choices):
     lane_hold: Positive = 0.35
     lane_range_beats: Positive = 16
     grid_divisions: GridDivisions = (3, 4, 6, 8)
+
+    _QUICKEST_STRUM_S: ClassVar[float] = 0.07
+    _MOST_QUICK_STRUMS_PER_S: ClassVar[int] = 10
+    _FINEST_DIVISION: ClassVar[int] = 8
+
+    def for_attacks(self) -> "GuitarProfile":
+        """Return the choices with every stroke counting if they should, and places for quick ones if wanted."""
+        if self.attacks not in (Attacks.ENOUGH, Attacks.QUICK):
+            return self
+        halves = {2 * division for division in self.grid_divisions if 2 * division <= self._FINEST_DIVISION}
+        return self.model_copy(
+            update={
+                "min_brush_share": 0,
+                "fastest_picking_s": self._QUICKEST_STRUM_S,
+                "most_strums_per_s": self._MOST_QUICK_STRUMS_PER_S,
+                "grid_divisions": tuple(sorted({*self.grid_divisions, *halves}))
+                if self.attacks is Attacks.QUICK
+                else self.grid_divisions,
+            }
+        )
 
 
 class BassProfile(Choices):
@@ -256,11 +286,13 @@ class VocalsProfile(Choices):
     """How vocals are charted.
 
     A syllable is one note unless its pitch moves by `min_slide_semitones` and stays for `min_slide_s`;
-    lower either to follow the voice more closely.
+    lower either to follow the voice more closely. With `split_at_note_changes`, a word of one syllable is then
+    split over its notes, as in fl-y; without it, the later notes are marked `+`.
     """
 
     min_slide_s: Positive = 0.15
     min_slide_semitones: Positive = 1.5
+    split_at_note_changes: bool = True
 
 
 class SectionGuitar(Choices):
@@ -268,6 +300,7 @@ class SectionGuitar(Choices):
 
     sensitivity: Share | None = None
     min_brush_share: Annotated[float, Field(ge=0, le=1)] | None = None
+    attacks: Attacks | None = None
 
 
 class Section(Choices):
@@ -286,6 +319,14 @@ class SongProfile(Choices):
 
     end_s: Positive | None = None
     sections: tuple[Section, ...] = ()
+
+    def spans(self, names: Sequence[str]) -> list[tuple[float, float]]:
+        """Return when each named section starts and ends."""
+        if unknown := set(names) - {section.name for section in self.sections}:
+            raise PipelineError(f"the profile has no section called {min(unknown)}")
+        ordered = sorted(self.sections, key=lambda section: section.at_s)
+        starts = [*(section.at_s for section in ordered), float("inf")]
+        return [span for section, span in zip(ordered, pairwise(starts), strict=True) if section.name in names]
 
 
 class ChartProfile(Choices):

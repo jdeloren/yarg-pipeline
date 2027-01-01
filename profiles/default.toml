@@ -5,8 +5,8 @@
 # [song]
 # end_s = 256.3                 # nothing is charted after this, such as a hidden track
 # sections = [{ name = "intro", at_s = 0.1 }, { name = "verse_1", at_s = 10.5 }]
-# A section can have its own guitar sensitivity and min_brush_share:
-#   { name = "outro", at_s = 200, guitar = { min_brush_share = 0 } }
+# A section can have its own guitar sensitivity, min_brush_share and attacks:
+#   { name = "outro", at_s = 200, guitar = { attacks = "enough" } }
 
 [drums]
 grid_divisions = [3, 4, 6, 8]   # parts of a beat notes may snap to; [4] is plain sixteenths
@@ -45,6 +45,9 @@ crash = "green"
 sensitivity = 0.4               # 0 to 1; lower charts notes the detector is less sure of
 max_below_usual_db = 20         # strums this much quieter than the usual one are left out
 min_stroke_db = 1               # how much louder a strum must make the stem; 0 keeps every one heard
+attacks = "ignored"             # "needed", "enough" or "quick" go by the strokes in the sound; for a bare guitar
+min_attack_db = 12              # how much the sound must jump for a stroke, when attacks count
+min_change_s = 0.15             # the chord does not change sooner than this after a strum of another
 min_lead_db = -3                # how much louder than a leaking instrument a note must be
 heard_late_s = 0.025            # how late the detector hears a note, against the song's beat
 together_s = 0.05               # notes closer than this are one strum
@@ -141,3 +144,4 @@ most_hands = 1
 [vocals]
 min_slide_s = 0.15              # a new pitch held this long within a syllable is a note of its own...
 min_slide_semitones = 1.5       # ...if it is at least this far from the last
+split_at_note_changes = true    # write a word whose note changes as fl-y; false marks its later notes +

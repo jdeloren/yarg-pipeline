@@ -154,6 +154,11 @@ def test_a_section_can_be_heard_with_its_own_choices(monkeypatch, capsys, projec
     options = ("--stem", stem, "--notes", tmp_path / "notes.json", "--profile", tmp_path / "song.toml")
     assert run(monkeypatch, "chart", "guitar", project_file, tmp_path / "out.rpp", *options) == 0
     assert "2 strums written" in capsys.readouterr().out
+    again = tmp_path / "again.rpp"
+    first = Project((tmp_path / "out.rpp").read_text(encoding="utf-8")).notes("PART GUITAR")
+    assert run(monkeypatch, "chart", "guitar", tmp_path / "out.rpp", again, *options, "--section", "b") == 0
+    assert Project(again.read_text(encoding="utf-8")).notes("PART GUITAR") == first
+    assert run(monkeypatch, "chart", "guitar", project_file, again, *options, "--section", "c") == 1
 
 
 WORDS = """[

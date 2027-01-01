@@ -95,3 +95,14 @@ def test_new_stems_take_the_place_of_old_ones_and_only_one_of_each_is_heard(proj
     assert ["MUTESOLO 0" in track for track in tracks.values()] == [True, False, True]
     assert str((tmp_path / "drums.wav").resolve()) in tracks["drums"]
     assert str((tmp_path / "bass.wav").resolve()) in tracks['"BASS"']
+
+
+def test_every_track_ends_with_the_song_and_keeps_what_is_on_it(project_file, tmp_path):
+    project = ChartingProject(project_file)
+    drums, start_s = project.notes("PART DRUMS"), project.song_start_s
+    project.end_together(30)
+    project.save_copy(tmp_path / "out.rpp")
+    made = Project((tmp_path / "out.rpp").read_text(encoding="utf-8"))
+    assert made.audio_length_s("drums") == pytest.approx(30)
+    assert made.text.count(f"LENGTH {start_s + 30:.9f}") == len(made.midi_tracks) == 2
+    assert made.notes("PART DRUMS") == drums
