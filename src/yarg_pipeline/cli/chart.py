@@ -21,6 +21,7 @@ from yarg_pipeline.errors import PipelineError
 from yarg_pipeline.lyrics.lyric_aligner import LyricAligner
 from yarg_pipeline.reaper.charting_project import ChartingProject
 from yarg_pipeline.separation.uvr import find_stems
+from yarg_pipeline.transcription.lead_line import LeadLine
 from yarg_pipeline.transcription.notes import read_notes
 from yarg_pipeline.workflows.drafter import Drafter
 from yarg_pipeline.workflows.energizer import Energizer
@@ -67,6 +68,9 @@ def guitar(
     stem: Annotated[Path, typer.Option(help="The guitar stem.")],
     notes: Annotated[Path, typer.Option(help="The file `audio notes` made from it.")],
     rival: Annotated[Path | None, typer.Option(help="The stem of an instrument that leaks into the guitar.")] = None,
+    lead: Annotated[
+        Path | None, typer.Option(help="The notes of the lead guitar, to follow where the profile says it takes over.")
+    ] = None,
     light_strums: Annotated[
         LightStrums | None, typer.Option(help="How light strums feel, throughout. Leave out for the profile's choice.")
     ] = None,
@@ -79,7 +83,11 @@ def guitar(
     choices = load_profile(profile)
     feel = choices.guitar.model_copy(update={"light_strums": light_strums} if light_strums else {})
     drafter = Drafter(project, out, on_grid=True, end_s=choices.song.end, only=choices.song.spans(section or ()))
-    strum_count = drafter.add(Guitar(stem, read_notes(notes), feel, rival=rival, sections=choices.song.sections))
+    moments = tuple((moment.at, moment.end) for moment in choices.song.leads)
+    line = LeadLine(tuple(read_notes(lead)), moments) if lead else None
+    strum_count = drafter.add(
+        Guitar(stem, read_notes(notes), feel, rival=rival, sections=choices.song.sections, lead=line)
+    )
     drafter.save()
     typer.echo(f"{strum_count} strums written to {out}")
 

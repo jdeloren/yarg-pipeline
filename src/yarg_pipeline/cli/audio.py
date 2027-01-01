@@ -6,6 +6,7 @@ from typing import Annotated
 import typer
 
 from yarg_pipeline import config
+from yarg_pipeline.audio.center_filter import CenterFilter
 from yarg_pipeline.separation.model_folder import ModelFolder
 from yarg_pipeline.separation.stem_splitter import StemSplitter
 from yarg_pipeline.separation.uvr import Uvr
@@ -42,6 +43,16 @@ def install_model(
     """Add a downloaded model to a folder UVR can use."""
     name = ModelFolder(models_dir).install(weights, model_config, sha256=sha256)
     typer.echo(f'installed. In the settings: models_dir = "{models_dir.as_posix()}", method = "mdx", model = "{name}"')
+
+
+@app.command()
+def lead(
+    stem: Annotated[Path, typer.Argument(help="A stereo guitar stem.")],
+    out: Annotated[Path, typer.Argument(help="A new .wav file.")],
+) -> None:
+    """Take the lead guitar out of a guitar stem, if it sits in the middle and the others to the sides."""
+    CenterFilter(stem).write(out)
+    typer.echo(f"written to {out}")
 
 
 @app.command()

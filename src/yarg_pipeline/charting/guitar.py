@@ -17,6 +17,7 @@ from yarg_pipeline.transcription.attack_listener import AttackListener
 from yarg_pipeline.transcription.bleed_filter import BleedFilter
 from yarg_pipeline.transcription.brush_filter import BrushFilter
 from yarg_pipeline.transcription.chord_finder import ChordFinder
+from yarg_pipeline.transcription.lead_line import LeadLine
 from yarg_pipeline.transcription.notes import PlayedNote
 from yarg_pipeline.transcription.quiet_gate import QuietGate
 from yarg_pipeline.transcription.repick_listener import RepickListener
@@ -39,11 +40,13 @@ class Guitar:
         *,
         rival: Path | None = None,
         sections: Sequence[Section] = (),
+        lead: LeadLine | None = None,
     ) -> None:
         """Take the stem, its notes and, if another instrument leaks into it, that instrument's stem.
 
-        A section may have choices of its own.
+        A section may have choices of its own, and a lead guitar may take over for a while.
         """
+        self._lead = lead
         self._sections = sections
         self._stem = stem
         self._notes = notes
@@ -61,7 +64,7 @@ class Guitar:
         notes = self._notes
         if self._rival:
             notes = BleedFilter(self._stem, self._rival, min_lead=profile.min_lead).passed(notes)
-        strums = self._strums(notes)
+        strums = self._lead.over(self._strums(notes)) if self._lead else self._strums(notes)
         if not strums:
             raise PipelineError("no guitar strums found")
         feel = StrumFeel(profile.light_strums, profile.light_strum_drop)
@@ -118,11 +121,16 @@ class Guitar:
 
     @property
     def _paces(self) -> tuple[Passage, ...]:
-        """The pace and the grid of each run of sections with the same choices."""
-        return tuple(
+        """The pace and the grid of each moment of lead guitar, then of each run of sections with the same choices."""
+        leads = (
+            Passage(start_s, end_s, self._profile.max_lead_rate, self.grid)
+            for start_s, end_s in (self._lead.moments if self._lead else ())
+        )
+        sections = (
             Passage(start_s, end_s, profile.max_strum_rate, Grid(profile.grid_divisions))
             for start_s, end_s, profile in self._passages
         )
+        return (*leads, *sections)
 
     @property
     def _passages(self) -> list[tuple[float, float, GuitarProfile]]:

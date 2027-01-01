@@ -66,6 +66,7 @@ in beats say so in `profiles/default.toml`.
 | -- | -- |
 | `end` | Nothing is charted after this, such as a hidden track |
 | `sections` | The `name` of each section and when it starts, `at`. `project outline` writes them into the project |
+| `leads` | The moments when a lead guitar takes over; see [Guitar](#when-a-lead-guitar-takes-over) |
 | `solo` | Who has a solo in a section: any of `"guitar"`, `"bass"` and `"drums"`. `chart energy` marks it |
 
 A section can have its own choices for `guitar`. They are for a passage that is recorded or played
@@ -201,6 +202,21 @@ Expert guitar, from `audio notes` and then `chart guitar`.
 09. **Lanes for single notes.** `lane_hold` decides between following each step and keeping a pitch
     on its lane. `lane_range` is how much music around a note sets its range.
 10. **Tails.** A note held for `min_sustain` or more has one.
+
+### When a lead guitar takes over
+
+By default the whole guitar stem is charted as one guitar. Where an electric comes forward for a
+fill or a solo, the chart can follow its single notes instead:
+
+1. `audio lead guitar.wav lead.wav` keeps what sits in the middle of the stem. A lead usually does,
+   with the other guitars spread to the sides.
+2. `audio notes lead.wav lead.json` lists its notes.
+3. List the moments under `[song]`: `leads = [{ at = 48.8, end = 52.5 }]`.
+4. Add `--lead lead.json` to `chart guitar`. Leave it out, and the other guitars are charted
+   throughout, which makes it easy to compare the two.
+
+Of notes that start together the strongest counts. One an octave or more from those around it is an
+overtone or another guitar, and is left out. Up to `max_lead_rate` notes a second are charted.
 
 ### Chart one section again
 

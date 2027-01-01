@@ -310,3 +310,27 @@ def test_a_new_project_needs_a_template(monkeypatch, capsys, make_clicks, tmp_pa
     (tmp_path / "template.rpp").write_text(PROJECT.replace("stick.wav", "C:/stick.wav"), "utf-8")
     assert run(monkeypatch, *arguments, "--template", tmp_path / "template.rpp") == 0
     assert "120.000 BPM" in capsys.readouterr().out
+
+
+def test_a_lead_guitar_is_followed_where_the_profile_says(monkeypatch, project_file, tmp_path):
+    project_file.write_text(PROJECT.replace('"PART DRUMS"', '"PART GUITAR"'), encoding="utf-8")
+    seconds = np.arange(44100 * 4) / 44100
+    sound = np.sin(2 * np.pi * 220 * seconds) * np.exp(-3 * (seconds % 1)) * (seconds >= 1)
+    sf.write(tmp_path / "guitar.wav", np.stack([0.3 * sound] * 2, axis=1), 44100)
+    assert run(monkeypatch, "audio", "lead", tmp_path / "guitar.wav", tmp_path / "lead.wav") == 0
+    for name, starts, pitch in (("notes", (1, 2, 3), 57), ("lead", (2, 2.25, 2.5), 69)):
+        found = [{"start_s": start, "end_s": start + 0.1, "pitch": pitch, "strength": 0.9} for start in starts]
+        (tmp_path / f"{name}.json").write_text(json.dumps(found), encoding="utf-8")
+    (tmp_path / "song.toml").write_text("[song]\nleads = [{ at = 2, end = 2.9 }]", encoding="utf-8")
+    options = (
+        "--stem",
+        tmp_path / "guitar.wav",
+        "--notes",
+        tmp_path / "notes.json",
+        "--profile",
+        tmp_path / "song.toml",
+    )
+    for out, more, count in (("a.rpp", (), 3), ("b.rpp", ("--lead", tmp_path / "lead.json"), 5)):
+        assert run(monkeypatch, "chart", "guitar", project_file, tmp_path / out, *options, *more) == 0
+        beats = {note.beat for note in ChartingProject(tmp_path / out).difficulty_notes("PART GUITAR", "expert")}
+        assert len(beats) == count

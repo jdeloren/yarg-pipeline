@@ -83,9 +83,8 @@ Drums are the first instrument, and are not complete until they have:
 
 Built, and described in [CHARTING.md](CHARTING.md). Still to come:
 
-- **A switch for the featured instrument.** Guitar is the feature throughout for now, and strings
-  are not charted. In some sections another instrument, such as the strings, leads the mix and the
-  guitar part should follow it. Off by default; set per section.
+- **Following another instrument.** A lead guitar can take over for a while. Strings or another stem
+  cannot yet.
 
 ## Difficulty reductions
 

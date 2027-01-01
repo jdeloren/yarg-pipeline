@@ -10,6 +10,8 @@
 #   { name = "outro", at = 200, guitar = { attacks = "enough" } }
 # It can also be a solo:
 #   { name = "solo", at = 150, solo = ["guitar"] }
+# The moments when a lead guitar takes over, in any section:
+# leads = [{ at = 48.8, end = 52.5 }]
 
 [drums]
 grid_divisions = [3, 4, 6, 8]   # parts of a beat notes may snap to; [4] is plain sixteenths
@@ -68,6 +70,7 @@ light_strums = "full"           # the feel of the whole song: "full" charts ligh
                                 # "two_notes" leaves their lowest note out
 light_strum_drop = 1.5          # how much softer than usual a light strum is
 max_strum_rate = 6              # in a second; the weakest strums beyond this are left out
+max_lead_rate = 9               # in a second; the same while a lead guitar takes over
 grid_divisions = [3, 4, 6, 8]
 
 [bass]                          # those not explained mean what they do for guitar

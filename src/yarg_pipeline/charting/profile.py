@@ -134,6 +134,7 @@ class GuitarProfile(Choices):
     `timing_offset` is how late the detector hears a note. Notes within `together` are one strum, and
     `min_fifth` is how clearly a fifth must sound to make it a power chord.
     `min_repick` is how sharp a pick stroke must be to add a note the detector missed; lower adds more.
+    At most `max_strum_rate` strums are charted in a second, or `max_lead_rate` notes of a lead guitar.
     Strokes closer than `fastest_picking` are one. Notes shorter than `min_sustain` have no tail.
     `attacks` is what the strokes heard in the sound itself count for. `ignored` charts what the note detector
     hears. `needed` also wants a stroke of `min_attack` for each strum. `enough` charts every clear stroke too,
@@ -173,6 +174,7 @@ class GuitarProfile(Choices):
     light_strums: LightStrums = LightStrums.FULL
     light_strum_drop: Positive = 1.5
     max_strum_rate: Annotated[int, Field(gt=0)] = 6
+    max_lead_rate: Annotated[int, Field(gt=0)] = 9
     lane_hold: Positive = 0.35
     lane_range: Positive = 16
     grid_divisions: GridDivisions = (3, 4, 6, 8)
@@ -364,14 +366,22 @@ class Section(Choices):
     solo: tuple[Soloist, ...] = ()
 
 
+class Moment(Choices):
+    """A stretch of the song, whatever section it is in."""
+
+    at: Annotated[float, Field(ge=0)]
+    end: Positive
+
+
 class SongProfile(Choices):
     """What is true of a whole song. Times are seconds into its audio, whatever project it is in.
 
-    Nothing is charted after `end`, such as a hidden track.
+    Nothing is charted after `end`, such as a hidden track. `leads` are the moments when a lead guitar takes over.
     """
 
     end: Positive | None = None
     sections: tuple[Section, ...] = ()
+    leads: tuple[Moment, ...] = ()
 
     def spans(self, names: Sequence[str]) -> list[tuple[float, float]]:
         """Return when each named section starts and ends."""
