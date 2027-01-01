@@ -1,8 +1,8 @@
 """What every instrument offers, so that one drafter can chart any of them."""
 
-from collections.abc import Sequence
 from typing import Protocol, Self
 
+from yarg_pipeline.charting.grid import Grid
 from yarg_pipeline.midi import Note
 from yarg_pipeline.reaper.tempo_map import TempoMap
 
@@ -20,8 +20,8 @@ class Part(Protocol):
     def delayed(self, seconds: float) -> Self:
         """Return the part starting later."""
 
-    def snapped(self, tempo_map: TempoMap, divisions: Sequence[int]) -> Self:
-        """Return the part on the grid, and still playable."""
+    def snapped(self, tempo_map: TempoMap, grid: Grid) -> Self:
+        """Return the part on a grid, and still playable."""
 
     def notes(self, tempo_map: TempoMap) -> list[Note]:
         """Return the part as the notes that chart it."""
@@ -35,8 +35,8 @@ class Instrument(Protocol):
         """The project track its part is charted on."""
 
     @property
-    def grid_divisions(self) -> Sequence[int]:
-        """The parts of a beat its notes may snap to."""
+    def grid(self) -> Grid:
+        """The grid its notes snap to."""
 
     def listen(self) -> Part:
         """Return what it plays, in the song's own time."""

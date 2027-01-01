@@ -5,7 +5,7 @@ from typing import Annotated
 
 import typer
 
-from yarg_pipeline.audio.tempo import steady_tempo
+from yarg_pipeline.audio.tempo_finder import TempoFinder
 from yarg_pipeline.charting.drums import Drums
 from yarg_pipeline.charting.profile import load_profile
 from yarg_pipeline.separation.uvr import find_stems
@@ -33,7 +33,7 @@ def drums(
     profile: Annotated[Path | None, typer.Option(help="A file of charting choices. Leave out for the default.")] = None,
 ) -> None:
     """Draft Expert pro drums."""
-    tempo = None if bpm is None else steady_tempo(stem, bpm)
+    tempo = None if bpm is None else TempoFinder(stem).near(bpm)
     drafter = Drafter(project, out, tempo)
     hit_count = drafter.add(Drums(find_stems(kit), load_profile(profile).drums))
     drafter.save()

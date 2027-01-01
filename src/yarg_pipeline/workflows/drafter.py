@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from yarg_pipeline.audio.tempo import SteadyTempo
+from yarg_pipeline.audio.tempo_finder import SteadyTempo
 from yarg_pipeline.charting.instrument import Instrument
 from yarg_pipeline.errors import PipelineError
 from yarg_pipeline.reaper.charting_project import ChartingProject
@@ -35,7 +35,7 @@ class Drafter:
         part = instrument.listen().delayed(self._project.song_start_s)
         length_s = part.end_s + self._TAIL_S
         if self._is_on_grid:
-            part = part.snapped(self._project.tempo_map, instrument.grid_divisions)
+            part = part.snapped(self._project.tempo_map, instrument.grid)
         self._project.replace_part(instrument.track, part.notes(self._project.tempo_map), length_s=length_s)
         self._length_s = max(self._length_s, length_s)
         return len(part)

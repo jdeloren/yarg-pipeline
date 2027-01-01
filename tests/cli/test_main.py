@@ -5,7 +5,7 @@ import pytest
 from tests.conftest import PROJECT
 
 from yarg_pipeline.cli import main as cli
-from yarg_pipeline.separation import uvr
+from yarg_pipeline.separation.uvr import Uvr
 
 EXAMPLE = Path(__file__).parents[2] / "yarg-pipeline.example.toml"
 
@@ -47,7 +47,7 @@ def test_drums_are_drafted_from_a_kit_folder(monkeypatch, capsys, project_file, 
 
 def test_each_split_uses_its_own_model(monkeypatch):
     used = []
-    monkeypatch.setattr(uvr, "separate", lambda cli, model, audio, out: used.append(model.method) or {"kick": out})
+    monkeypatch.setattr(Uvr, "separate", lambda uvr, model, audio, out: used.append(model.method) or {"kick": out})
     assert run(monkeypatch, "--config", EXAMPLE, "audio", "stems", "a.flac", "out") == 0
     assert run(monkeypatch, "--config", EXAMPLE, "audio", "kit", "a.flac", "out") == 0
     assert used == ["demucs", "mdx"]

@@ -1,6 +1,7 @@
 import pytest
 
 from yarg_pipeline.charting.drum_part import BLUE, GREEN, KICK, RED, TOM_MARKER, YELLOW, DrumHit, DrumPart
+from yarg_pipeline.charting.grid import Grid
 from yarg_pipeline.reaper.tempo_map import TempoMap, TempoPoint
 
 ONE_BEAT_A_SECOND = TempoMap((TempoPoint(0, 60),))
@@ -14,7 +15,7 @@ def test_a_tom_is_marked_and_a_cymbal_is_not():
 
 def test_hits_snapped_together_keep_to_two_hands():
     part = DrumPart((DrumHit(1, RED), DrumHit(1.04, YELLOW, strength=0.9), DrumHit(1.08, GREEN, strength=0.1)))
-    snapped = part.snapped(ONE_BEAT_A_SECOND, (1,))
+    snapped = part.snapped(ONE_BEAT_A_SECOND, Grid((1,)))
     assert {(hit.time_s, hit.lane) for hit in snapped.hits} == {(1, RED), (1, YELLOW)}
 
 

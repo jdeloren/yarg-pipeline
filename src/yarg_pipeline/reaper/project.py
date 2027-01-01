@@ -11,21 +11,7 @@ from yarg_pipeline.midi import Note
 from yarg_pipeline.reaper.midi_source import MidiSource
 from yarg_pipeline.reaper.tempo_map import TempoMap, TempoPoint
 
-_TRACK_START = "  <TRACK"
-_TRACK_END = "  >"
-_TEMPO_LINE = "  TEMPO "
-_ENVELOPE_START = "  <TEMPOENVEX"
-_ENVELOPE_END = "  >"
-_POSITION = "      POSITION "
-_LENGTH = "      LENGTH "
-_MIDI_SOURCE = "<SOURCE MIDI"
-_SOURCE_END = "      >"
 _TRACK_NAME = re.compile(r'    NAME (?:"([^"]*)"|(\S+))$')
-_TEMPO_POINT = re.compile(r"    PT (\S+) (\S+)(?: (\S+))?")
-_SQUARE_SHAPE = "1"
-_FOUR_FOUR = 4 + (4 << 16)
-# Text events this early set a track up, such as its name and drum mix; later ones belong to the old chart.
-_SETUP_BEATS = 4
 
 
 def track_name(line: str) -> str | None:
@@ -38,6 +24,21 @@ def track_name(line: str) -> str | None:
 
 class Project:
     """A REAPER project held as lines, changed in place."""
+
+    _TRACK_START = "  <TRACK"
+    _TRACK_END = "  >"
+    _TEMPO_LINE = "  TEMPO "
+    _ENVELOPE_START = "  <TEMPOENVEX"
+    _ENVELOPE_END = "  >"
+    _POSITION = "      POSITION "
+    _LENGTH = "      LENGTH "
+    _MIDI_SOURCE = "<SOURCE MIDI"
+    _SOURCE_END = "      >"
+    _TEMPO_POINT = re.compile(r"    PT (\S+) (\S+)(?: (\S+))?")
+    _SQUARE_SHAPE = "1"
+    _FOUR_FOUR = 4 + (4 << 16)
+    # Text events this early set a track up, such as its name and drum mix; later ones belong to the old chart.
+    _SETUP_BEATS = 4
 
     def __init__(self, text: str) -> None:
         """Read a project's text."""
@@ -54,7 +55,7 @@ class Project:
         names = [
             track_name(line)
             for previous, line in zip(self._lines, self._lines[1:], strict=False)
-            if previous.startswith(_TRACK_START)
+            if previous.startswith(self._TRACK_START)
         ]
         return [name for name in names if name is not None]
 
@@ -63,21 +64,21 @@ class Project:
         """Every tempo change in the project."""
         points = [self._tempo_point(self._lines[index]) for index in self._tempo_point_lines()]
         if not points:
-            tempo = next(line for line in self._lines if line.startswith(_TEMPO_LINE))
+            tempo = next(line for line in self._lines if line.startswith(self._TEMPO_LINE))
             points = [TempoPoint(0.0, float(tempo.split()[1]))]
         return TempoMap(tuple(points))
 
     def replace_tempo(self, bpm: float) -> None:
         """Replace every tempo change with one 4/4 tempo."""
         old_points = set(self._tempo_point_lines())
-        envelope = self._find(lambda line: line.startswith(_ENVELOPE_START))
-        envelope_end = None if envelope is None else self._find(lambda line: line == _ENVELOPE_END, after=envelope)
+        envelope = self._find(lambda line: line.startswith(self._ENVELOPE_START))
+        envelope_end = None if envelope is None else self._find(lambda line: line == self._ENVELOPE_END, after=envelope)
         lines = []
         for index, line in enumerate(self._lines):
             if index == envelope_end:
-                lines.append(f"    PT 0 {bpm:.6f} {_SQUARE_SHAPE} {_FOUR_FOUR}")
-            if line.startswith(_TEMPO_LINE):
-                lines.append(f"{_TEMPO_LINE}{bpm:.6f} 4 4")
+                lines.append(f"    PT 0 {bpm:.6f} {self._SQUARE_SHAPE} {self._FOUR_FOUR}")
+            if line.startswith(self._TEMPO_LINE):
+                lines.append(f"{self._TEMPO_LINE}{bpm:.6f} 4 4")
             elif index not in old_points:
                 lines.append(line)
         self._lines = lines
@@ -89,21 +90,21 @@ class Project:
     def move_audio(self, track: str, positions_s: Iterable[float]) -> None:
         """Move a track's audio items to new start times, in order; items past the last time stay."""
         for index, position_s in zip(self._audio_position_lines(track), positions_s, strict=False):
-            self._lines[index] = f"{_POSITION}{position_s:.9f}"
+            self._lines[index] = f"{self._POSITION}{position_s:.9f}"
 
     def replace_notes(self, track: str, notes: Iterable[Note], *, length_s: float) -> None:
         """Replace a track's notes and stretch its item to a length, keeping the track's setup events."""
         track_start, track_end = self._track_span(track)
-        source = self._find(lambda line: line.strip() == _MIDI_SOURCE, after=track_start, before=track_end)
+        source = self._find(lambda line: line.strip() == self._MIDI_SOURCE, after=track_start, before=track_end)
         if source is None:
             raise PipelineError(f"{track} has no MIDI item")
-        source_end = self._find(lambda line: line == _SOURCE_END, after=source, before=track_end)
+        source_end = self._find(lambda line: line == self._SOURCE_END, after=source, before=track_end)
         block = MidiSource.parse(self._lines[source + 1 : source_end])
         self._lines[source + 1 : source_end] = block.lines_with(
-            notes, end_beat=self.tempo_map.beat_at(length_s), keep_text_before_beat=_SETUP_BEATS
+            notes, end_beat=self.tempo_map.beat_at(length_s), keep_text_before_beat=self._SETUP_BEATS
         )
-        length = max(index for index in range(track_start, source) if self._lines[index].startswith(_LENGTH))
-        self._lines[length] = f"{_LENGTH}{length_s:.9f}"
+        length = max(index for index in range(track_start, source) if self._lines[index].startswith(self._LENGTH))
+        self._lines[length] = f"{self._LENGTH}{length_s:.9f}"
 
     def _find(self, matches: Callable[[str], bool], *, after: int = 0, before: int | None = None) -> int | None:
         """Return the index of the first matching line in a range."""
@@ -113,8 +114,8 @@ class Project:
     def _track_span(self, name: str) -> tuple[int, int]:
         """Return the indexes of a track's first line and the line after its last."""
         for index, line in enumerate(self._lines):
-            if self._lines[index - 1].startswith(_TRACK_START) and track_name(line) == name:
-                end = self._find(lambda candidate: candidate == _TRACK_END, after=index)
+            if self._lines[index - 1].startswith(self._TRACK_START) and track_name(line) == name:
+                end = self._find(lambda candidate: candidate == self._TRACK_END, after=index)
                 return index - 1, len(self._lines) if end is None else end + 1
         raise PipelineError(f"the project has no {name} track")
 
@@ -124,30 +125,28 @@ class Project:
         position = None
         for index in range(*self._track_span(track)):
             line = self._lines[index]
-            if line.startswith(_POSITION):
+            if line.startswith(self._POSITION):
                 position = index
-            elif position is not None and _is_audio_source(line):
+            elif position is not None and self._is_audio_source(line):
                 found.append(position)
         return found
 
     def _tempo_point_lines(self) -> Sequence[int]:
         """Return the index of each tempo change."""
-        start = self._find(lambda line: line.startswith(_ENVELOPE_START))
+        start = self._find(lambda line: line.startswith(self._ENVELOPE_START))
         if start is None:
             return []
-        end = self._find(lambda line: line == _ENVELOPE_END, after=start)
-        return [index for index in range(start, end or len(self._lines)) if _TEMPO_POINT.match(self._lines[index])]
+        end = self._find(lambda line: line == self._ENVELOPE_END, after=start)
+        return [index for index in range(start, end or len(self._lines)) if self._TEMPO_POINT.match(self._lines[index])]
 
-    @staticmethod
-    def _tempo_point(line: str) -> TempoPoint:
+    def _tempo_point(self, line: str) -> TempoPoint:
         """Read one tempo change, refusing the gradual kind."""
-        match = _TEMPO_POINT.match(line)
-        if match is None or match[3] != _SQUARE_SHAPE:
+        match = self._TEMPO_POINT.match(line)
+        if match is None or match[3] != self._SQUARE_SHAPE:
             raise PipelineError("gradual tempo changes are not supported")
         return TempoPoint(float(match[1]), float(match[2]))
 
-
-def _is_audio_source(line: str) -> bool:
-    """Return whether a line opens an audio file's block."""
-    content = line.strip()
-    return content.startswith("<SOURCE ") and content != _MIDI_SOURCE
+    def _is_audio_source(self, line: str) -> bool:
+        """Return whether a line opens an audio file's block."""
+        content = line.strip()
+        return content.startswith("<SOURCE ") and content != self._MIDI_SOURCE

@@ -8,9 +8,10 @@ import numpy as np
 import soundfile as sf
 from numpy.typing import NDArray
 
-from yarg_pipeline.audio.gate import gate_onsets
 from yarg_pipeline.audio.onsets import Onset, find_onsets
+from yarg_pipeline.audio.ringing_gate import RingingGate
 from yarg_pipeline.charting.drum_part import BLUE, GREEN, KICK, RED, YELLOW, DrumHit, DrumPart
+from yarg_pipeline.charting.grid import Grid
 from yarg_pipeline.charting.profile import DrumProfile, KitPiece
 from yarg_pipeline.errors import PipelineError
 
@@ -35,9 +36,9 @@ class Drums:
         self._profile = profile
 
     @property
-    def grid_divisions(self) -> Sequence[int]:
-        """The parts of a beat the hits may snap to."""
-        return self._profile.grid_divisions
+    def grid(self) -> Grid:
+        """The grid the hits snap to."""
+        return Grid(self._profile.grid_divisions)
 
     def listen(self) -> DrumPart:
         """Return a playable part, ignoring stems that are not drums."""
@@ -62,7 +63,9 @@ class Drums:
         """Return when a piece is struck, without the ringing of pieces that have a gate."""
         gate = self._profile.gates.get(piece)
         onsets = find_onsets(stem, sensitivity=self._profile.sensitivity[piece], keep_ripples=gate is not None)
-        return gate_onsets(stem, onsets, min_rise_db=gate.min_rise_db, hold_s=gate.hold_s) if gate else onsets
+        if gate is None:
+            return onsets
+        return RingingGate(stem, min_rise_db=gate.min_rise_db, hold_s=gate.hold_s).passed(onsets)
 
     @property
     def _piece_lanes(self) -> dict[str, int]:

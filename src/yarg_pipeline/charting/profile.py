@@ -28,13 +28,13 @@ _SENSITIVITY: Mapping[KitPiece, float] = {
 _CYMBAL_LANES: Mapping[Cymbal, CymbalLane] = {"hi-hat": "yellow", "ride": "blue", "crash": "green"}
 
 
-class _Choices(BaseModel):
+class Choices(BaseModel):
     """Frozen choices that refuse misspelled keys."""
 
     model_config = ConfigDict(frozen=True, extra="forbid", validate_default=True)
 
 
-class Gate(_Choices):
+class Gate(Choices):
     """What a hit must do to count as new, not as the ringing of the last one.
 
     It must rise `min_rise_db` above what is already sounding, and come `hold_s` after the last hit.
@@ -47,7 +47,7 @@ class Gate(_Choices):
 _GATES: Mapping[KitPiece, Gate] = {"crash": Gate(min_rise_db=8, hold_s=0.25)}
 
 
-class DrumProfile(_Choices):
+class DrumProfile(Choices):
     """How drums are charted.
 
     `sensitivity` is how strong a hit must be to be charted, as a share of that piece's loudest: lower
@@ -79,7 +79,7 @@ class DrumProfile(_Choices):
         return {**_CYMBAL_LANES, **chosen}
 
 
-class ChartProfile(_Choices):
+class ChartProfile(Choices):
     """How every part of a song is charted."""
 
     drums: DrumProfile = DrumProfile()

@@ -27,19 +27,19 @@ def settings(
     context.obj = config_file
 
 
+def allow_any_song_title(stream: TextIO) -> None:
+    """Let a stream print titles in any script, which Windows' default encoding cannot."""
+    reconfigure = getattr(stream, "reconfigure", None)
+    if reconfigure is not None:
+        reconfigure(encoding="utf-8", errors="replace")
+
+
 def main() -> None:
     """Run the command line: exit 0 when done, 1 when a check or step fails, 2 when misused."""
-    _print_any_song_title(sys.stdout)
-    _print_any_song_title(sys.stderr)
+    allow_any_song_title(sys.stdout)
+    allow_any_song_title(sys.stderr)
     try:
         app()
     except PipelineError as error:
         typer.echo(f"error: {error}", err=True)
         sys.exit(1)
-
-
-def _print_any_song_title(stream: TextIO) -> None:
-    """Let a stream print titles in any script, which Windows' default encoding cannot."""
-    reconfigure = getattr(stream, "reconfigure", None)
-    if reconfigure is not None:
-        reconfigure(encoding="utf-8", errors="replace")

@@ -4,9 +4,10 @@ import numpy as np
 import pytest
 from tests.conftest import PROJECT
 
-from yarg_pipeline.audio.tempo import SteadyTempo, steady_tempo
+from yarg_pipeline.audio.tempo_finder import SteadyTempo, TempoFinder
 from yarg_pipeline.charting.drum_part import KICK, DrumHit, DrumPart
 from yarg_pipeline.charting.drums import Drums
+from yarg_pipeline.charting.grid import Grid
 from yarg_pipeline.charting.profile import DrumProfile
 from yarg_pipeline.errors import PipelineError
 from yarg_pipeline.reaper.project import Project
@@ -16,7 +17,7 @@ from yarg_pipeline.workflows.drafter import Drafter
 def draft_drums(project_file, kit, *, near_bpm=None, profile=None):
     """Draft drums into b.rpp, taking the tempo from the kick."""
     target = project_file.with_name("b.rpp")
-    drafter = Drafter(project_file, target, near_bpm and steady_tempo(kit["kick"], near_bpm))
+    drafter = Drafter(project_file, target, near_bpm and TempoFinder(kit["kick"]).near(near_bpm))
     hit_count = drafter.add(Drums(kit, profile or DrumProfile()))
     drafter.save()
     return hit_count
@@ -86,7 +87,7 @@ def test_hits_the_grid_brings_together_still_need_only_two_hands(project_file, m
 class Cowbell:
     """An instrument the drafter has never heard of, struck once."""
 
-    grid_divisions = (1,)
+    grid = Grid((1,))
 
     def __init__(self, track, time_s):
         self.track = track

@@ -11,13 +11,13 @@ DEFAULT_FILE = Path("yarg-pipeline.toml")
 EXAMPLE_FILE = "yarg-pipeline.example.toml"
 
 
-class _Settings(BaseModel):
+class Settings(BaseModel):
     """Frozen settings that refuse misspelled keys."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
 
-class SeparationModel(_Settings):
+class SeparationModel(Settings):
     """A model UVR can run, and the folder it is installed in."""
 
     models_dir: Path
@@ -25,26 +25,26 @@ class SeparationModel(_Settings):
     model: str
 
 
-class UvrSettings(_Settings):
+class UvrSettings(Settings):
     """Where UVR's command line is."""
 
     cli: Path
 
 
-class ReaperSettings(_Settings):
+class ReaperSettings(Settings):
     """Where REAPER is."""
 
     exe: Path
 
 
-class ModelSettings(_Settings):
+class ModelSettings(Settings):
     """The model used for each kind of split."""
 
     stems: SeparationModel
     kit: SeparationModel
 
 
-class Config(_Settings):
+class Config(Settings):
     """Everything in the settings file."""
 
     uvr: UvrSettings

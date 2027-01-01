@@ -4,7 +4,7 @@ from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, replace
 from typing import ClassVar
 
-from yarg_pipeline.charting.quantize import snap
+from yarg_pipeline.charting.grid import Grid
 from yarg_pipeline.midi import Note, without_overlaps
 from yarg_pipeline.reaper.tempo_map import TempoMap
 
@@ -49,9 +49,9 @@ class DrumPart:
         """Return the part with hits struck together lined up: one per lane, and the strongest two for the hands."""
         return DrumPart(tuple(sorted(hit for group in self._struck_together() for hit in self._within_reach(group))))
 
-    def snapped(self, tempo_map: TempoMap, divisions: Sequence[int]) -> "DrumPart":
-        """Return the part on the grid, still playable where that brings separate hits together."""
-        beats = snap([tempo_map.beat_at(hit.time_s) for hit in self.hits], divisions)
+    def snapped(self, tempo_map: TempoMap, grid: Grid) -> "DrumPart":
+        """Return the part on a grid, still playable where that brings separate hits together."""
+        beats = grid.snap(tempo_map.beat_at(hit.time_s) for hit in self.hits)
         moved = (replace(hit, time_s=tempo_map.time_at(beat)) for hit, beat in zip(self.hits, beats, strict=True))
         return DrumPart(tuple(moved)).playable()
 

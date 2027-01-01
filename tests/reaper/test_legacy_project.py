@@ -1,4 +1,4 @@
-from yarg_pipeline.reaper.migration import migrate
+from yarg_pipeline.reaper.legacy_project import LegacyProject
 
 OLD_PROJECT = """<REAPER_PROJECT 0.1 "4.22"
   <TRACK '{A}'
@@ -56,5 +56,7 @@ MIGRATED = """<REAPER_PROJECT 0.1 "4.22"
 """
 
 
-def test_only_dead_plugins_and_missing_files_change():
-    assert migrate(OLD_PROJECT) == MIGRATED
+def test_only_dead_plugins_and_missing_files_change(tmp_path):
+    (tmp_path / "old.rpp").write_text(OLD_PROJECT, encoding="utf-8")
+    LegacyProject(tmp_path / "old.rpp").save_migrated(tmp_path / "new.rpp")
+    assert (tmp_path / "new.rpp").read_text(encoding="utf-8") == MIGRATED

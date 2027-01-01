@@ -2,7 +2,7 @@ import mido
 import pytest
 
 from yarg_pipeline.errors import PipelineError
-from yarg_pipeline.yarg.song_folder import check_song_folder
+from yarg_pipeline.yarg.song_folder import SongFolder
 
 DETAILS = "name = A\nartist = B\ncharter = C\n"
 
@@ -23,7 +23,7 @@ def make_song(folder, pitches=(60, 72, 84, 96), details=DETAILS, midi_type=1):
 
 def test_a_complete_song_passes_and_empty_tracks_are_ignored(tmp_path):
     make_song(tmp_path)
-    report = check_song_folder(tmp_path)
+    report = SongFolder(tmp_path).check()
     assert report.problems == ()
     assert list(report.note_counts) == ["PART DRUMS"]
 
@@ -39,14 +39,14 @@ def test_a_complete_song_passes_and_empty_tracks_are_ignored(tmp_path):
 )
 def test_each_problem_is_named(tmp_path, song, problem):
     make_song(tmp_path, **song)
-    assert check_song_folder(tmp_path).problems == (problem,)
+    assert SongFolder(tmp_path).check().problems == (problem,)
 
 
 def test_an_empty_folder_reports_everything_missing(tmp_path):
-    assert len(check_song_folder(tmp_path).problems) == 3
+    assert len(SongFolder(tmp_path).check().problems) == 3
 
 
 def test_a_file_yarg_cannot_read_is_refused(tmp_path):
     make_song(tmp_path, midi_type=2)
     with pytest.raises(PipelineError, match="type 2"):
-        check_song_folder(tmp_path)
+        SongFolder(tmp_path).check()
