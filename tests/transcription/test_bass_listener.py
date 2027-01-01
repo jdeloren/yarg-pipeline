@@ -93,3 +93,13 @@ def test_the_pitch_is_the_one_a_note_starts_on_not_the_one_it_sags_to(tmp_path):
 def test_a_faint_tail_before_a_stroke_does_not_start_the_note_early(play):
     heard = play((D2, 0.3, 1), (G1, 0.8, 0.03), (G1, 1.1, 1), length_s=2)
     assert [note.start_s for note in heard] == pytest.approx([0.3, 1.1], abs=0.04)
+
+
+def test_a_noise_as_a_note_is_let_go_is_not_a_repeat(tmp_path):
+    time_s = np.arange(RATE * 2) / RATE
+    string = sum(np.sin(2 * np.pi * 98 * times * time_s) / times for times in range(1, 9))
+    loudness = np.select([time_s < 0.5, time_s < 0.75, time_s < 0.81], [0, 1, 1.6], 0)
+    later = (time_s > 1) * 1.0
+    sf.write(tmp_path / "bass.wav", 0.1 * string * (loudness + later), RATE)
+    heard = BassListener(tmp_path / "bass.wav", min_stroke_db=2.5, fastest_picking_s=0.11).listen()
+    assert [note.start_s for note in heard] == pytest.approx([0.5, 1], abs=0.04)

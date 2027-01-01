@@ -28,10 +28,11 @@ class BassListener:
     # How long before the pitch settles its stroke can be.
     _STROKE_REACH_S = 0.06
     _SHORTEST_S = 0.06
-    # Sound this far below the stroke after it is a tail, not a note.
+    # Sound this far below a stroke is a tail, not a note.
     _TAIL_DB = 12
-    # A repeat brings a note back to within this of its loudest.
+    # A repeat brings a note back to within this of its loudest, and keeps sounding for this long.
     _FULL_DB = 8
+    _KEPT_S = 0.1
     _OCTAVE = 12
 
     def __init__(self, stem: Path, *, min_stroke_db: float, fastest_picking_s: float) -> None:
@@ -84,15 +85,22 @@ class BassListener:
         again = strokes_s[
             (strokes_s >= start_s + self._fastest_picking_s) & (strokes_s < held.end_s - self._SHORTEST_S)
         ]
-        starts_s = [start_s, *(float(time_s) for time_s in again if self._is_full(held, time_s, levels_db))]
+        starts_s = [start_s, *(float(time_s) for time_s in again if self._is_repeat(held, time_s, levels_db))]
         if len(starts_s) > 1 and not len(near) and self._is_tail(start_s, starts_s[1], levels_db):
             starts_s = starts_s[1:]
         return [HeldPitch(first, last, held.pitch) for first, last in pairwise([*starts_s, held.end_s])]
 
-    def _is_full(self, held: HeldPitch, stroke_s: float, levels_db: NDArray[np.float64]) -> bool:
-        """Return whether a stroke is about as loud as the pitch gets, not a noise as it is let go."""
-        first, stroke = (round(time_s * self._FRAMES_PER_S) for time_s in (held.start_s, stroke_s))
-        return bool(levels_db[stroke] > levels_db[first : stroke + 1].max() - self._FULL_DB)
+    def _is_repeat(self, held: HeldPitch, stroke_s: float, levels_db: NDArray[np.float64]) -> bool:
+        """Return whether a stroke is about as loud as the pitch gets and keeps sounding.
+
+        A noise made as the string is let go does one or neither.
+        """
+        first, stroke, later = (
+            round(time_s * self._FRAMES_PER_S) for time_s in (held.start_s, stroke_s, stroke_s + self._KEPT_S)
+        )
+        is_full = levels_db[stroke] > levels_db[first : stroke + 1].max() - self._FULL_DB
+        is_kept = levels_db[min(later, len(levels_db) - 1)] > levels_db[stroke] - self._TAIL_DB
+        return bool(is_full and is_kept)
 
     def _is_tail(self, start_s: float, stroke_s: float, levels_db: NDArray[np.float64]) -> bool:
         """Return whether the sound before a stroke is too faint beside it to be a note."""
