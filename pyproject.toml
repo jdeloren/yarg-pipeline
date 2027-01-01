@@ -8,6 +8,7 @@ license-files = ["LICENSE"]
 requires-python = ">=3.13,<3.14"
 dependencies = [
     "mido>=1.3",
+    "mutagen>=1.47",
     "numpy>=2",
     "pydantic>=2.11",
     "pyphen>=0.17",
@@ -66,6 +67,7 @@ max-complexity = 12
 strict = true
 files = ["src"]
 plugins = ["pydantic.mypy"]
+untyped_calls_exclude = ["mutagen"]
 
 [[tool.mypy.overrides]]
 module = ["basic_pitch.*", "mido.*", "pyphen.*", "scipy.*", "soundfile.*", "torch.*", "torchaudio.*"]
@@ -100,7 +102,7 @@ layers = [
     "cli",
     "workflows",
     "charting",
-    "audio | separation | transcription | lyrics | reaper | yarg",
+    "audio | separation | transcription | lyrics | catalog | reaper | yarg",
     "config | midi",
     "errors",
 ]
@@ -114,6 +116,7 @@ source_modules = [
     "yarg_pipeline.audio",
     "yarg_pipeline.separation",
     "yarg_pipeline.transcription",
+    "yarg_pipeline.catalog",
     "yarg_pipeline.reaper",
     "yarg_pipeline.yarg",
 ]

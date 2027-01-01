@@ -9,6 +9,8 @@ import soundfile as sf
 from pydantic import TypeAdapter
 from tests.conftest import PROJECT
 
+from yarg_pipeline.catalog.found_song import Cover, FoundSong
+from yarg_pipeline.catalog.online_catalog import OnlineCatalog
 from yarg_pipeline.cli import main as cli
 from yarg_pipeline.lyrics.lyric_aligner import LyricAligner, SungSyllable
 from yarg_pipeline.lyrics.lyric_site import LyricSite
@@ -183,7 +185,7 @@ def test_vocals_are_drafted_with_their_words(monkeypatch, capsys, project_file, 
 def test_lyrics_are_found_then_timed(monkeypatch, capsys, make_clicks, tmp_path):
     stem, words, out = make_clicks("vocals.wav", [1.0], 4), tmp_path / "song.lrc", tmp_path / "words.json"
     monkeypatch.setattr(LyricSite, "find", lambda self, artist, title, length_s: f"[00:01.00] over {length_s:.0f}")
-    assert run(monkeypatch, "lyrics", "find", "Someone", "Song", stem, words) == 0
+    assert run(monkeypatch, "lyrics", "find", "Someone", "Song", stem, words, "--yes") == 0
     assert words.read_text("utf-8") == "[00:01.00] over 4\n"
     assert "1 timed lines" in capsys.readouterr().out
     assert run(monkeypatch, "lyrics", "find", "Someone", "Song", stem, words) == 1
@@ -243,3 +245,32 @@ def test_easier_drums_have_a_command_of_their_own(monkeypatch, capsys, project_f
 def test_energy_needs_every_difficulty(monkeypatch, capsys, project_file, tmp_path):
     assert run(monkeypatch, "chart", "energy", project_file, tmp_path / "e.rpp", "--flow", "scarce") == 1
     assert "finish every difficulty" in capsys.readouterr().err
+
+
+def test_song_details_are_looked_up_then_written_to_fill_in(monkeypatch, capsys, tmp_path):
+    settings = EXAMPLE.read_text("utf-8").replace('# charter = "you"', 'charter = "me"')
+    (tmp_path / "yarg-pipeline.toml").write_text(
+        settings.replace("D:/Music", "none").replace("E:/Music", "gone"), "utf-8"
+    )
+    monkeypatch.chdir(tmp_path)
+    found = FoundSong("Song", "Someone", "Album", "MusicBrainz", year=2009, cover=Cover(b"picture", ".jpg"))
+    monkeypatch.setattr(OnlineCatalog, "find", lambda self, artist, title: found)
+    out = tmp_path / "Song.song.toml"
+    assert run(monkeypatch, "song", "details", "Someone", "Song", out, "-y") == 0
+    printed = capsys.readouterr().out
+    assert "none is not there" in printed
+    assert "still to fill in: genre, difficulty" in printed
+    assert 'charter = "me"' in out.read_text("utf-8")
+    assert (tmp_path / "Song.song.jpg").read_bytes() == b"picture"
+    assert run(monkeypatch, "song", "details", "Someone", "Song", out, "-y") == 1
+    monkeypatch.setattr(OnlineCatalog, "find", lambda self, artist, title: None)
+    assert run(monkeypatch, "song", "details", "Someone", "Other", tmp_path / "b.toml", "-y") == 0
+    assert "from what you typed" in capsys.readouterr().out
+
+
+def test_an_export_needs_finished_details(monkeypatch, capsys, project_file, tmp_path):
+    details = tmp_path / "details.toml"
+    details.write_text('title = "A"\n', "utf-8")
+    arguments = (project_file, tmp_path, "--stems", tmp_path, "--details", details)
+    assert run(monkeypatch, "song", "export", *arguments) == 1
+    assert "not finished" in capsys.readouterr().err

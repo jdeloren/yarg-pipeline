@@ -38,7 +38,7 @@ Run each as `uv run yarg-pipeline <command>`; add `--help` for its options.
 | `project retime <project> <new> <stems folder> --bpm 92` | Puts a hand-made chart on the song's own steady beat, in a copy |
 | `chart drums <project> <new project> --stem <drum stem> --kit <kit folder>` | Drafts Expert pro drums into a copy of a project |
 | `chart guitar <project> <new project> --stem <guitar stem> --notes <.json>` | Drafts Expert guitar into a copy of a project, on the beats it has. `--rival <stem>` removes another instrument's leaking notes; `--light-strums two_notes` thins light strums throughout; `--section <name>` charts only that section again |
-| `lyrics find <artist> <title> <stem> <new .lrc>` | Looks a song's words up on [LRCLIB](https://lrclib.net), into a file you can correct |
+| `lyrics find <artist> <title> <stem> <new .lrc>` | Looks a song's words up on [LRCLIB](https://lrclib.net), into a file you can correct. Asks first, unless `--yes` or `-y` |
 | `lyrics time <vocal stem> <.lrc or .txt> <new .json>` | Splits the words into syllables, finds when each is sung, and lists the lines it is unsure of |
 | `chart vocals <project> <new project> --stem <vocal stem> --words <.json>` | Drafts lead vocals into a copy of a project, a note for each syllable |
 | `chart bass <project> <new project> --stem <bass stem>` | Drafts Expert bass into a copy of a project, as single notes |
@@ -47,6 +47,8 @@ Run each as `uv run yarg-pipeline <command>`; add `--help` for its options.
 | `chart energy <project> <new project>` | Places energy, solos and drum fills for the whole song, and lists them; `--flow scarce`, `balanced` or `generous` sets how often |
 | `project add-stem <project> <new project> <stem> <name>` | Adds a stem to a copy of a project, on a muted track |
 | `project use-stems <project> <new project> <stems folder>` | Plays newly split stems in a copy of a project, in place of its old ones |
+| `song details <artist> <title> <new .toml>` | Starts a song file with the album it first came out on and its cover. Looks in your own music, then asks before looking online; `--yes` or `-y` skips the question |
+| `song export <project> <songs folder> --stems <folder> --details <.toml> --profile <file>` | Makes the song folder the game loads, and checks it; `--replace` writes over the one there |
 | `song check <song folder>` | Finds missing difficulties, details and audio, or a chart longer than the song |
 
 Choose the separation models in `yarg-pipeline.toml`, and which stems each makes; any model UVR 6
@@ -63,6 +65,21 @@ when a draft is not right.**
 
 To split a word differently, put hyphens in it in the lyrics file, such as `fi-re`, and run
 `lyrics time` again. Words in brackets are left out, as they are usually backing vocals.
+
+## From project to game
+
+1. `song details` starts a **song file**: title, artist, the original album, year, genre, track,
+   charter, cover, a rating such as `"family friendly"`, and how hard each part is from 0 to 6. What
+   it could not find is left as a comment. Fill those in.
+2. `song export` makes the folder. Put it where the game looks for songs.
+
+Your own music is always searched first, in the `folders` of `[library]` in `yarg-pipeline.toml`. A
+drive that is not plugged in is named and skipped. Compilations do not count as the original album.
+Online, only the artist and title are sent, to MusicBrainz and the Cover Art Archive. Set `charter`
+in the same file to have your name filled in.
+
+The export has a file for each instrument, and one with everything else and the count-in. All start
+and end with the chart. Songs are taken to be in 4/4.
 
 ## Development
 

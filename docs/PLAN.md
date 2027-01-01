@@ -48,7 +48,8 @@ preview. The YARG wiki lists Encore Vocal Preview and ProKeysPreview.
    much to thin set by the profile. See below.
 7. **Energy phrases.** Done, with solos and drum fills. Planned for the whole song at once, and
    described in [CHARTING.md](CHARTING.md).
-8. **Export.** Render stems to Ogg, write `song.ini`, assemble the folder and run `song check`.
+8. **Export.** Done: `song details` and `song export`, described in the [README](../README.md).
+   Still to do: songs that are not in 4/4, and checking a chart with Magma.
 
 *Airbuster* is the first real target.
 

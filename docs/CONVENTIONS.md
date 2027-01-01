@@ -39,6 +39,7 @@ it **(checked: import-linter)**.
 | 4 | `separation` | UVR |
 | 4 | `transcription` | Which notes a stem plays |
 | 4 | `reaper` | `.rpp` projects: tempo map, MIDI, migration |
+| 4 | `catalog` | Where a song comes from: your own music, then the web |
 | 4 | `yarg` | Song folders |
 | 5 | `config`, `midi` | Settings; notes and pitches everyone shares |
 | 6 | `errors` | `PipelineError` |
@@ -90,6 +91,8 @@ it **(checked: import-linter)**.
   does. Only a fact, or how a measurement is made, is a constant.
 - **Libraries raise `PipelineError`** with a message a person can act on. Only `cli/main.py` turns
   it into an exit code: 0 done, 1 failed, 2 misused.
+- **Nothing goes to the web without asking.** Look in what is already on the PC first, then call
+  `allow_web` in the command, with a `--yes` option to answer beforehand.
 - **Never change a user's project in place.** Write a new copy beside it.
 - **Coverage stays at 90% or more (checked).**
 

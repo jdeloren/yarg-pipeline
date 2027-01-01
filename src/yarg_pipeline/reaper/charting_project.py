@@ -8,6 +8,7 @@ from pathlib import Path
 from yarg_pipeline.errors import PipelineError
 from yarg_pipeline.midi import DIFFICULTY_BASE_PITCH, LANES_PER_DIFFICULTY, Note
 from yarg_pipeline.reaper.files import read_project, write_new_copy
+from yarg_pipeline.reaper.midi_export import MidiExport
 from yarg_pipeline.reaper.project import Project
 from yarg_pipeline.reaper.tempo_map import TempoMap
 
@@ -26,11 +27,15 @@ class ChartingProject:
     _UPBEAT_PITCH = 13
     _BEAT_NOTE_LENGTH = 1 / 4
     _SAME_START_DECIMALS = 4
+    _SHOW_TRACKS = (_EVENTS_TRACK, _BEAT_TRACK, "VENUE")
+    _FIVE_LANE_PARTS = ("PART GUITAR", "PART BASS", "PART DRUMS", "PART KEYS")
+    _SUNG_PARTS = ("PART VOCALS", "HARM1", "HARM2", "HARM3")
+    _SUNG_PITCHES = range(36, 85)
 
     def __init__(self, source: Path) -> None:
         """Read a project."""
         self._source = source
-        self._project = Project(read_project(source))
+        self._project = Project(read_project(source), source.parent)
 
     @property
     def tempo_map(self) -> TempoMap:
@@ -57,6 +62,40 @@ class ChartingProject:
     def parts(self) -> list[str]:
         """The tracks that hold MIDI, such as each instrument's part."""
         return self._project.midi_tracks
+
+    @property
+    def length_s(self) -> float:
+        """How long the project runs, from its start to the end of the song."""
+        return self.song_start_s + min(self._project.audio_length_s(track) for track in self.stem_tracks)
+
+    @property
+    def count_in(self) -> list[tuple[float, Path]]:
+        """When each sound of the count-in plays, and its file."""
+        if self._COUNT_IN_TRACK not in self._project.track_names:
+            return []
+        track = self._COUNT_IN_TRACK
+        return list(zip(self._project.audio_positions_s(track), self._project.audio_files(track), strict=True))
+
+    @property
+    def charted_parts(self) -> list[str]:
+        """The parts with something to play, as templates carry empty ones."""
+        struck = [
+            part for part in self._FIVE_LANE_PARTS if part in self.parts and self.difficulty_notes(part, "expert")
+        ]
+        sung = [
+            part
+            for part in self._SUNG_PARTS
+            if part in self.parts and any(note.pitch in self._SUNG_PITCHES for note in self.notes(part))
+        ]
+        return [*struck, *sung]
+
+    def export_midi(self, target: Path) -> None:
+        """Write the charted parts, and what goes on around them, as a MIDI file."""
+        export = MidiExport(self.tempo_map)
+        end_beat = self.tempo_map.beat_at(self.length_s)
+        for track in (*self.charted_parts, *(name for name in self._SHOW_TRACKS if name in self.parts)):
+            export.add(track, self._project.midi_lines(track), end_beat=end_beat)
+        export.save(target)
 
     def set_steady_tempo(self, bpm: float, *, first_beat_s: float) -> None:
         """Give the project one tempo, moving its stems and count-in onto the beat.

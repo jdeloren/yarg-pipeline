@@ -43,17 +43,25 @@ class ReaperSettings(Settings):
     exe: Path
 
 
+class LibrarySettings(Settings):
+    """The folders your own music is in, searched before the web. One on a drive that is not there is skipped."""
+
+    folders: tuple[Path, ...] = ()
+
+
 class Config(Settings):
     """Everything in the settings file.
 
     `usual_stems` are those a song is split into when none are named. `models` are in order of
-    preference, for stems that several make.
+    preference, for stems that several make. `charter` is the name your charts are usually by.
     """
 
     usual_stems: tuple[str, ...]
     uvr: UvrSettings
     models: Mapping[str, SeparationModel]
     reaper: ReaperSettings
+    library: LibrarySettings = LibrarySettings()
+    charter: str | None = None
 
 
 def load(path: Path = DEFAULT_FILE) -> Config:

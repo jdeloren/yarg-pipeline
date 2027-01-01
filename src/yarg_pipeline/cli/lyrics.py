@@ -6,6 +6,7 @@ from typing import Annotated
 import soundfile as sf
 import typer
 
+from yarg_pipeline.cli.consent import allow_web
 from yarg_pipeline.errors import PipelineError
 from yarg_pipeline.lyrics.lyric_aligner import LyricAligner
 from yarg_pipeline.lyrics.lyric_sheet import LyricSheet
@@ -20,6 +21,8 @@ def find(
     title: Annotated[str, typer.Argument(help="Its name.")],
     stem: Annotated[Path, typer.Argument(help="Any stem of the song, to find the version as long as it.")],
     out: Annotated[Path, typer.Argument(help="A new .lrc file, which you can correct.")],
+    *,
+    yes: Annotated[bool, typer.Option("--yes", "-y", help="Look online without asking.")] = False,
 ) -> None:
     """Look up a song's lyrics on lrclib.net, which is sent only the artist and the title."""
     if out.exists():
@@ -28,6 +31,7 @@ def find(
         length_s = float(sf.info(stem).duration)
     except (OSError, RuntimeError) as error:
         raise PipelineError(f"{stem} is not readable audio: {error}") from error
+    allow_web("lrclib.net", "the artist and the title", yes=yes)
     text = LyricSite().find(artist, title, length_s=length_s)
     out.write_text(text + "\n", encoding="utf-8")
     sheet = LyricSheet.read(out)

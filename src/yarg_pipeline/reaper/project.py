@@ -46,9 +46,10 @@ class Project:
     # Text events this early set a track up, such as its name and drum mix; later ones belong to the old chart.
     _SETUP_BEATS = 4
 
-    def __init__(self, text: str) -> None:
-        """Read a project's text."""
+    def __init__(self, text: str, folder: Path = Path()) -> None:
+        """Read a project's text. Files it names without a folder are in the one it was saved in."""
         self._lines = text.splitlines()
+        self._folder = folder
 
     @property
     def text(self) -> str:
@@ -92,6 +93,21 @@ class Project:
     def audio_positions_s(self, track: str) -> list[float]:
         """Return when each audio item on a track starts."""
         return [float(self._lines[index].split()[1]) for index in self._audio_position_lines(track)]
+
+    def audio_files(self, track: str) -> list[Path]:
+        """Return the file each audio item on a track plays."""
+        files = []
+        for position in self._audio_position_lines(track):
+            source = self._find(lambda line: line.strip().startswith("FILE "), after=position)
+            if source is None:
+                raise PipelineError(f"{track} has an item without a file")
+            path = Path(self._lines[source].strip().removeprefix("FILE ").split('"')[1])
+            files.append(path if path.is_absolute() else self._folder / path)
+        return files
+
+    def midi_lines(self, track: str) -> list[str]:
+        """Return the lines of a track's MIDI block."""
+        return self._lines[slice(*self._midi_span(track))]
 
     def audio_length_s(self, track: str) -> float:
         """Return how long a track's first audio item is."""
