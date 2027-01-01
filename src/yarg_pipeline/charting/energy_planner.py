@@ -130,6 +130,8 @@ class EnergyPlanner:
 
     def _fits(self, track: str, span: Span) -> bool:
         """Return whether a part can have a phrase there beside everything already given."""
+        if span.start < self._parts[track].hardest[0] + self._profile.runway_beats:
+            return False
         for other in self._taken[track]:
             first, second = sorted((span, other))
             if span.overlaps(other, gap=self._profile.min_gap_beats):

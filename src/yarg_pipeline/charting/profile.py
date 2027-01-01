@@ -308,7 +308,8 @@ class EnergyProfile(Choices):
     Each part gets a phrase about every `phrase_every_s`, by the song's `flow`, and at least `fewest`. Of those,
     `band_wide_share` are shared by guitar, bass and drums, and at least `fewest_band_wide`. A phrase is as long
     as the music makes it, near `usual_beats` and from `shortest_beats` to `longest_beats`. It has `min_notes` or
-    more, or is one held note, and is `min_gap_beats` or more from that part's next. A kick and crash together
+    more, or is one held note, and is `min_gap_beats` or more from that part's next. A part's first phrase comes
+    `runway_beats` or more after its first note. A kick and crash together
     are a good start, by `crash_pull`, but never needed. The drummer gets a fill of `fill_beats` at most every
     `fill_every_s`, once there is energy to use.
     """
@@ -323,6 +324,7 @@ class EnergyProfile(Choices):
     longest_beats: Positive = 16
     min_notes: Annotated[int, Field(ge=1)] = 3
     min_gap_beats: Annotated[float, Field(ge=0)] = 4
+    runway_beats: Annotated[float, Field(ge=0)] = 16
     crash_pull: Annotated[float, Field(ge=0)] = 0.5
     fill_beats: Annotated[int, Field(gt=0)] = 4
     fill_every_s: Positive = 15

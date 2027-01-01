@@ -395,6 +395,8 @@ There is no one right way to place energy. These are the rules we hold to, then 
 - **A band-wide phrase is on all three.** Vocals are never part of one, and may overlap anything.
 - **A phrase and a solo have a note in every difficulty**, and so does the space between two
   phrases.
+- **No part opens with energy.** Each plays for a while first, counted from its own first note, so
+  one that comes in late does not open with it either.
 - **A vocal phrase of energy is exactly one sung phrase.**
 - **Drum fills are where a drummer can use energy.** They come after the second phrase, clear of
   energy and solos, and end on a downbeat that is struck.
@@ -425,6 +427,7 @@ note.
 | `shortest_beats`, `longest_beats` | The least and most a phrase lasts |
 | `min_notes` | The least notes a phrase has on Expert. One note held for two beats or more is enough by itself |
 | `min_gap_beats` | The least between two phrases of a part |
+| `runway_beats` | The least a part plays before its first phrase. In five other charts the middle wait was about 20 beats |
 | `crash_pull` | How much a phrase likes to start on a kick and crash. `0` ignores them |
 | `fill_beats` | How long a drum fill lasts |
 | `fill_every_s` | The least time between two drum fills. Raise it for fewer |
@@ -443,6 +446,7 @@ bonus for a band-wide phrase comes on top.
 | Energy is always there | `flow = "scarce"` |
 | Phrases are too long, too short or too alike | `usual_beats`, `shortest_beats` and `longest_beats` |
 | Too many phrases start on a crash | Lower `crash_pull` |
+| The first phrase comes too soon, or too late | `runway_beats` |
 | The band shares too much, or too little | `band_wide_share` |
 | Drum fills come too often | Raise `fill_every_s` |
 

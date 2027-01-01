@@ -158,6 +158,7 @@ shortest_beats = 1
 longest_beats = 16
 min_notes = 3                   # the least notes a phrase has on Expert, unless it is one held note
 min_gap_beats = 4               # the least between two phrases of a part
+runway_beats = 16               # the least a part plays before its first phrase
 crash_pull = 0.5                # how much a phrase likes to start on a kick and crash; 0 ignores them
 fill_beats = 4                  # how long a drum fill lasts
 fill_every_s = 15               # the least time between two drum fills
