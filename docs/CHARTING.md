@@ -247,9 +247,8 @@ Lead vocals, from `lyrics find`, `lyrics time` and then `chart vocals`.
 
 ## Hard, Medium and Easy
 
-Made from Expert by `chart easier`. Its spacing is tuned for guitar. It runs on bass, but Hard drops
-too much there, as it takes each new note for a change of hand shape. Drums need rules of their own,
-and have none yet.
+Made from Expert by `chart easier`, one part at a time. Bass has its own spacing, and any other part
+gets guitar's. Drums have rules of their own, [below](#easier-drums), and `chart easier-drums`.
 
 ### What we chart
 
@@ -261,24 +260,67 @@ and have none yet.
 
 - **Each comes from the one above**, so a note in Easy is in every difficulty. Energy phrases will
   need that.
+
 - **A shape always becomes the same easier shape**, and a change of chord still moves the hand the
   right way.
+
 - **Which strums are kept is the song's feel**, `kept`. `steady` keeps those on the beat. `rhythm`
   keeps new chords and the strums that start a phrase, even off the beat. `--kept` tries one without
   changing the profile.
 
-The spacing follows two songs reduced by hand.
+- **Bass keeps its quick moves.** A bass changes lanes all the time, so on Hard only a quick leap of
+  three lanes or more makes way. Its Easy is sparser than guitar's, and its Medium and Easy are
+  single notes.
+
+How many notes each difficulty keeps follows two songs reduced by hand. Which beats they keep does
+not, as those songs do not line up with REAPER's beats.
 
 ### Settings
 
-`hard`, `medium` and `easy` each have:
+`kept` is for the whole song. `[easier.guitar.hard]`, `[easier.bass.hard]` and the same for `medium`
+and `easy` each have:
 
 | Setting | What it does |
 | -- | -- |
 | `min_gap_s` | The least time between two strums. Raise it for fewer |
 | `min_change_gap_s` | The same, where the hand changes shape |
+| `min_move_lanes` | How many lanes a finger must go for that to count. Raise it to keep more quick moves |
 | `lanes` | How many lanes are used, from green |
 | `most_notes` | The most notes at once |
 
 `chart easier` reads the Expert notes in the project, so notes placed by hand count. It replaces any
 Hard, Medium and Easy notes already there.
+
+### Easier drums
+
+Made from Expert by `chart easier-drums`. Every hit kept stays in its lane, and each difficulty
+comes from the one above.
+
+|  | By hand at once | Keeps |
+| -- | -- | -- |
+| Hard | Two | Nearly everything. The second of two quick kicks goes |
+| Medium | Two | The beat, and what comes between beats in a slower song |
+| Easy | One | The beat, with a kick under some of it |
+
+The song is laid down again, what matters most first, and each hit stays only if it fits around
+those already there:
+
+1. Crashes.
+2. What is on the beat, so that no hole is left there.
+3. What is between beats.
+
+Within the last two, the snare comes first, then toms, cymbals and the kick. So **kicks go before
+cymbals**.
+
+Some songs are driven by the kick instead, which `driven_by` says. With `"kick"`, the kick comes
+right after the snare, its own limit is off, and cymbals go first. It is one choice for the whole
+song, and `--driven-by` tries one without changing the profile. Of two songs thinned by hand, one is
+closer to each.
+
+`[easier.drums.hard]`, and the same for `medium` and `easy`, each have:
+
+| Setting | What it does |
+| -- | -- |
+| `min_gap_s` | The least time between two hits, unless they are together. Raise it for fewer |
+| `min_kick_gap_s` | The least time between two kicks. Raise it for fewer |
+| `most_hands` | The most struck by hand at once |

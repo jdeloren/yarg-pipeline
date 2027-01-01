@@ -4,7 +4,7 @@ Turn a song into a playable [YARG](https://yarg.in) chart: split it into stems w
 Remover 6, chart it in REAPER 7, and build a YARG song folder.
 
 **Status:** early. Stem splitting, old project migration, song checking and Expert drafts of drums,
-guitar, bass and vocals work, as do easier difficulties for guitar. The rest is in
+guitar, bass and vocals work, as do easier difficulties for all but vocals. The rest is in
 [docs/PLAN.md](docs/PLAN.md).
 
 ## Setup
@@ -43,6 +43,7 @@ Run each as `uv run yarg-pipeline <command>`; add `--help` for its options.
 | `chart vocals <project> <new project> --stem <vocal stem> --words <.json>` | Drafts lead vocals into a copy of a project, a note for each syllable |
 | `chart bass <project> <new project> --stem <bass stem>` | Drafts Expert bass into a copy of a project, as single notes |
 | `chart easier <project> <new project> --part "PART GUITAR"` | Makes Hard, Medium and Easy from a part's Expert notes; `--kept steady` or `rhythm` sets the feel |
+| `chart easier-drums <project> <new project>` | The same for drums; `--driven-by cymbals` or `kick` sets which stays longest |
 | `project add-stem <project> <new project> <stem> <name>` | Adds a stem to a copy of a project, on a muted track |
 | `project use-stems <project> <new project> <stems folder>` | Plays newly split stems in a copy of a project, in place of its old ones |
 | `song check <song folder>` | Finds missing difficulties, details and audio, or a chart longer than the song |

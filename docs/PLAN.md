@@ -76,9 +76,8 @@ Built, and described in [CHARTING.md](CHARTING.md). Still to come:
 
 ## Difficulty reductions
 
-Built for guitar, and described in [CHARTING.md](CHARTING.md). Bass needs spacing of its own and
-drums rules of their own. Energy phrases come after this, as they have to sit on notes that every
-difficulty keeps.
+Built for guitar, bass and drums, and described in [CHARTING.md](CHARTING.md). Energy phrases come
+next, as they have to sit on notes that every difficulty keeps.
 
 ## Charting profiles
 

@@ -77,23 +77,66 @@ grid_divisions = [3, 4, 6, 8]
 [easier]                        # Hard, Medium and Easy, made from Expert
 kept = "steady"                 # the feel: "steady" keeps the beat, "rhythm" keeps new chords and entrances
 
-[easier.hard]
+[easier.guitar.hard]
 min_gap_s = 0.13                # the least time between two strums...
-min_change_gap_s = 0.3          # ...and where the hand changes shape
+min_change_gap_s = 0.3          # ...and where the hand changes shape...
+min_move_lanes = 1              # ...and a finger goes this many lanes or more
 lanes = 5
 most_notes = 3
 
-[easier.medium]
+[easier.guitar.medium]
 min_gap_s = 0.4
 min_change_gap_s = 0.4
+min_move_lanes = 1
 lanes = 4
 most_notes = 3
 
-[easier.easy]
+[easier.guitar.easy]
 min_gap_s = 1.0
 min_change_gap_s = 1.0
+min_move_lanes = 1
 lanes = 3
 most_notes = 1
+
+[easier.bass.hard]
+min_gap_s = 0.13
+min_change_gap_s = 0.3
+min_move_lanes = 3
+lanes = 5
+most_notes = 2
+
+[easier.bass.medium]
+min_gap_s = 0.4
+min_change_gap_s = 0.4
+min_move_lanes = 1
+lanes = 4
+most_notes = 1
+
+[easier.bass.easy]
+min_gap_s = 1.5
+min_change_gap_s = 1.5
+min_move_lanes = 1
+lanes = 3
+most_notes = 1
+
+[easier.drums]
+driven_by = "cymbals"           # what drives the song and stays longest: with "cymbals" kicks go first, with
+                                # "kick" cymbals do
+
+[easier.drums.hard]
+min_gap_s = 0.13                # the least time between two hits, unless they are together
+min_kick_gap_s = 0.25           # the least time between two kicks, unless they drive the song
+most_hands = 2                  # the most struck by hand at once
+
+[easier.drums.medium]
+min_gap_s = 0.27
+min_kick_gap_s = 0.6
+most_hands = 2
+
+[easier.drums.easy]
+min_gap_s = 0.5
+min_kick_gap_s = 1.2
+most_hands = 1
 
 [vocals]
 min_slide_s = 0.15              # a new pitch held this long within a syllable is a note of its own...

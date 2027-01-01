@@ -24,12 +24,13 @@ class StrumChooser:
     `steady` keeps those on the beat, so an easier part is the song's pulse. `rhythm` keeps those that start
     a phrase or a new chord, or ring on, so an easier part is an outline of the strumming itself.
     Kept strums are at least `min_gap_s` apart, or `min_change_gap_s` where the hand must change shape,
-    not only add or lift a finger.
+    not only add or lift a finger, and a finger goes `min_move_lanes` or more.
     """
 
     kept: KeptStrums
     min_gap_s: float
     min_change_gap_s: float
+    min_move_lanes: int = 1
 
     _BEATS_PER_BAR: ClassVar[int] = 4
     _ON_BEAT: ClassVar[float] = 0.05
@@ -66,10 +67,16 @@ class StrumChooser:
 
     def _has_time(self, before: ChartedStrum, after: ChartedStrum, gap_s: float) -> bool:
         """Return whether there is time to play one strum after another."""
-        held, wanted = set(before.lanes), set(after.lanes)
-        is_change = not (held <= wanted or wanted <= held)
-        needed_s = self.min_change_gap_s if is_change else self.min_gap_s
+        needed_s = self.min_change_gap_s if self._is_move(before, after) else self.min_gap_s
         return gap_s >= needed_s - self._SAME_TIME_S
+
+    def _is_move(self, before: ChartedStrum, after: ChartedStrum) -> bool:
+        """Return whether the hand needs the longer time to get from one strum to another."""
+        held, wanted = set(before.lanes), set(after.lanes)
+        if held <= wanted or wanted <= held:
+            return False
+        reach = max(min(abs(lane - other) for other in held) for lane in wanted - held)
+        return reach >= self.min_move_lanes
 
     def _worths(self, strums: Sequence[ChartedStrum], times_s: Sequence[float]) -> list[float]:
         """Return how much each strum matters."""

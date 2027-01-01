@@ -6,10 +6,11 @@ The defaults suit most songs. A profile file names only what a song does differe
 import tomllib
 from collections.abc import Mapping
 from pathlib import Path
-from typing import Annotated, Literal
+from typing import Annotated, ClassVar, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
+from yarg_pipeline.charting.drum_thinner import Driver
 from yarg_pipeline.charting.strum_chooser import KeptStrums
 from yarg_pipeline.charting.strum_feel import LightStrums
 from yarg_pipeline.errors import PipelineError
@@ -171,14 +172,65 @@ class BassProfile(Choices):
 class Level(Choices):
     """How hard an easier difficulty is.
 
-    Its strums are at least `min_gap_s` apart, or `min_change_gap_s` where the hand changes shape. They use the
-    first `lanes` lanes, and hold at most `most_notes` at once.
+    Its strums are at least `min_gap_s` apart, or `min_change_gap_s` where the hand changes shape and a finger
+    goes `min_move_lanes` or more. They use the first `lanes` lanes, and hold at most `most_notes` at once.
     """
 
     min_gap_s: Annotated[float, Field(ge=0)]
     min_change_gap_s: Annotated[float, Field(ge=0)]
+    min_move_lanes: Annotated[int, Field(ge=1, le=4)] = 1
     lanes: Annotated[int, Field(ge=1, le=5)]
     most_notes: Annotated[int, Field(ge=1, le=5)]
+
+
+class GuitarLevels(Choices):
+    """The easier difficulties of a part played in chords."""
+
+    hard: Level = Level(min_gap_s=0.13, min_change_gap_s=0.3, lanes=5, most_notes=3)
+    medium: Level = Level(min_gap_s=0.4, min_change_gap_s=0.4, lanes=4, most_notes=3)
+    easy: Level = Level(min_gap_s=1.0, min_change_gap_s=1.0, lanes=3, most_notes=1)
+
+    @property
+    def by_name(self) -> Mapping[str, Level]:
+        """Each difficulty by name, hardest first."""
+        return {"hard": self.hard, "medium": self.medium, "easy": self.easy}
+
+
+class BassLevels(GuitarLevels):
+    """The easier difficulties of a bass, which moves from note to note all the time and so keeps quick moves."""
+
+    hard: Level = Level(min_gap_s=0.13, min_change_gap_s=0.3, min_move_lanes=3, lanes=5, most_notes=2)
+    medium: Level = Level(min_gap_s=0.4, min_change_gap_s=0.4, lanes=4, most_notes=1)
+    easy: Level = Level(min_gap_s=1.5, min_change_gap_s=1.5, lanes=3, most_notes=1)
+
+
+class DrumLevel(Choices):
+    """How hard an easier difficulty of the drums is.
+
+    Hits are together or at least `min_gap_s` apart, and kicks at least `min_kick_gap_s`, unless they
+    drive the song. No more than `most_hands` are struck by hand at once.
+    """
+
+    min_gap_s: Annotated[float, Field(ge=0)]
+    min_kick_gap_s: Annotated[float, Field(ge=0)]
+    most_hands: Annotated[int, Field(ge=1, le=2)]
+
+
+class DrumLevels(Choices):
+    """The easier difficulties of the drums.
+
+    `driven_by` is what drives the whole song, and stays longest: `cymbals` lets kicks go first, `kick` cymbals.
+    """
+
+    driven_by: Driver = Driver.CYMBALS
+    hard: DrumLevel = DrumLevel(min_gap_s=0.13, min_kick_gap_s=0.25, most_hands=2)
+    medium: DrumLevel = DrumLevel(min_gap_s=0.27, min_kick_gap_s=0.6, most_hands=2)
+    easy: DrumLevel = DrumLevel(min_gap_s=0.5, min_kick_gap_s=1.2, most_hands=1)
+
+    @property
+    def by_name(self) -> Mapping[str, DrumLevel]:
+        """Each difficulty by name, hardest first."""
+        return {"hard": self.hard, "medium": self.medium, "easy": self.easy}
 
 
 class EasierProfile(Choices):
@@ -188,15 +240,16 @@ class EasierProfile(Choices):
     start a phrase or a new chord, or ring on.
     """
 
-    kept: KeptStrums = KeptStrums.STEADY
-    hard: Level = Level(min_gap_s=0.13, min_change_gap_s=0.3, lanes=5, most_notes=3)
-    medium: Level = Level(min_gap_s=0.4, min_change_gap_s=0.4, lanes=4, most_notes=3)
-    easy: Level = Level(min_gap_s=1.0, min_change_gap_s=1.0, lanes=3, most_notes=1)
+    _BASS_PART: ClassVar[str] = "PART BASS"
 
-    @property
-    def levels(self) -> Mapping[str, Level]:
-        """Each difficulty by name, hardest first."""
-        return {"hard": self.hard, "medium": self.medium, "easy": self.easy}
+    kept: KeptStrums = KeptStrums.STEADY
+    guitar: GuitarLevels = GuitarLevels()
+    bass: BassLevels = BassLevels()
+    drums: DrumLevels = DrumLevels()
+
+    def levels(self, part: str) -> Mapping[str, Level]:
+        """Return the difficulties of a part with strings by name, hardest first."""
+        return (self.bass if part == self._BASS_PART else self.guitar).by_name
 
 
 class VocalsProfile(Choices):

@@ -8,6 +8,8 @@ import typer
 from yarg_pipeline.audio.tempo_finder import TempoFinder
 from yarg_pipeline.charting.bass import Bass
 from yarg_pipeline.charting.difficulty_reducer import DifficultyReducer
+from yarg_pipeline.charting.drum_reducer import DrumReducer
+from yarg_pipeline.charting.drum_thinner import Driver
 from yarg_pipeline.charting.drums import Drums
 from yarg_pipeline.charting.guitar import Guitar
 from yarg_pipeline.charting.profile import load_profile
@@ -20,6 +22,8 @@ from yarg_pipeline.reaper.charting_project import ChartingProject
 from yarg_pipeline.separation.uvr import find_stems
 from yarg_pipeline.transcription.notes import read_notes
 from yarg_pipeline.workflows.drafter import Drafter
+
+_DRUM_PART = "PART DRUMS"
 
 app = typer.Typer(help="Draft notes into a copy of a project.", no_args_is_help=True)
 
@@ -120,12 +124,38 @@ def easier(
     profile: Annotated[Path | None, typer.Option(help="A file of charting choices. Leave out for the default.")] = None,
 ) -> None:
     """Make Hard, Medium and Easy from a part's Expert notes."""
-    choices = load_profile(profile).easier.model_copy(update={"kept": kept} if kept else {})
+    choices = load_profile(profile).easier
+    if part == _DRUM_PART:
+        raise PipelineError("drums have rules of their own: use `chart easier-drums`")
     copy = ChartingProject(project)
-    reduced = DifficultyReducer(choices).reduced(copy.notes(part), copy.tempo_map)
+    reduced = DifficultyReducer(kept or choices.kept, choices.levels(part)).reduced(copy.notes(part), copy.tempo_map)
     if not all(reduced.values()):
         raise PipelineError(f"{part} has no Expert notes")
     for difficulty, strums in reduced.items():
         copy.replace_difficulty(part, difficulty, (note for strum in strums for note in strum.notes(difficulty)))
     copy.save_copy(out)
     typer.echo(", ".join(f"{len(strums)} {name}" for name, strums in reduced.items()) + f" strums written to {out}")
+
+
+@app.command()
+def easier_drums(
+    project: Annotated[Path, typer.Argument(help="The project to copy, its Expert drums finished.")],
+    out: Annotated[Path, typer.Argument(help="The new project, in the same folder.")],
+    *,
+    driven_by: Annotated[
+        Driver | None, typer.Option(help="What drives the song and stays longest. Leave out for the profile's choice.")
+    ] = None,
+    profile: Annotated[Path | None, typer.Option(help="A file of charting choices. Leave out for the default.")] = None,
+) -> None:
+    """Make Hard, Medium and Easy drums from the Expert ones."""
+    choices = load_profile(profile).easier.drums
+    copy = ChartingProject(project)
+    reduced = DrumReducer(driven_by or choices.driven_by, choices.by_name).reduced(
+        copy.notes(_DRUM_PART), copy.tempo_map
+    )
+    if not all(reduced.values()):
+        raise PipelineError(f"{_DRUM_PART} has no Expert notes")
+    for difficulty, hits in reduced.items():
+        copy.replace_difficulty(_DRUM_PART, difficulty, (note for hit in hits for note in hit.notes(difficulty)))
+    copy.save_copy(out)
+    typer.echo(", ".join(f"{len(hits)} {name}" for name, hits in reduced.items()) + f" hits written to {out}")

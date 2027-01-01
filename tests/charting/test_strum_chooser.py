@@ -6,10 +6,10 @@ from yarg_pipeline.charting.strum_chooser import KeptStrums, StrumChooser
 GR, RY, G = (0, 1), (1, 2), (0,)
 
 
-def kept_beats(kept, strums, *, gap_s=0.4, change_gap_s=0.4):
+def kept_beats(kept, strums, *, gap_s=0.4, change_gap_s=0.4, move_lanes=1):
     """Return the beats kept of strums given as beats and lanes, at 60 beats a minute."""
     charted = [ChartedStrum(beat, lanes, 0.1) for beat, lanes in strums]
-    chosen = StrumChooser(kept, gap_s, change_gap_s).chosen(charted, [beat for beat, _ in strums])
+    chosen = StrumChooser(kept, gap_s, change_gap_s, move_lanes).chosen(charted, [beat for beat, _ in strums])
     return [strums[index][0] for index in chosen]
 
 
@@ -28,6 +28,12 @@ def test_rhythm_keeps_a_new_chord_that_comes_off_the_beat():
 def test_a_quick_strum_goes_only_if_the_hand_must_move_for_it(lanes, count):
     strums = [(0, GR), (0.2, lanes), (1, lanes)]
     assert len(kept_beats(KeptStrums.STEADY, strums, gap_s=0.1, change_gap_s=0.3)) == count
+
+
+@pytest.mark.parametrize(("lane", "count"), [(2, 3), (3, 2)])
+def test_a_quick_note_goes_only_if_it_is_far_away(lane, count):
+    strums = [(0, G), (0.2, (lane,)), (1, (lane,))]
+    assert len(kept_beats(KeptStrums.STEADY, strums, gap_s=0.1, change_gap_s=0.3, move_lanes=3)) == count
 
 
 def test_nothing_to_choose_from_keeps_nothing():
