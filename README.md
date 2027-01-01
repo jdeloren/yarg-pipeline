@@ -1,10 +1,10 @@
 # yarg-pipeline
 
-Turn a song into a playable [YARG](https://yarg.in) chart: split it into stems with
-Ultimate Vocal Remover 6, chart it in REAPER 7, and build a YARG song folder.
+Turn a song into a playable [YARG](https://yarg.in) chart: split it into stems with Ultimate Vocal
+Remover 6, chart it in REAPER 7, and build a YARG song folder.
 
-**Status:** early. Stem splitting, old project migration, song checking and Expert drum drafts
-work. The rest is in [docs/PLAN.md](docs/PLAN.md).
+**Status:** early. Stem splitting, old project migration, song checking and Expert drum drafts work.
+The rest is in [docs/PLAN.md](docs/PLAN.md).
 
 ## Setup
 
@@ -16,16 +16,17 @@ Copy-Item yarg-pipeline.example.toml yarg-pipeline.toml   # then edit the paths
 uv run yarg-pipeline doctor
 ```
 
-`project migrate` expects color maps and text event lists in `%APPDATA%\REAPER\Data`: the `color_maps`
-and `text_strings` folders from [yarg-reaper-template](https://github.com/shadowflower64/yarg-reaper-template),
-plus `rockband_vox-other.png` from the RBN installer for vocals.
+`project migrate` expects color maps and text event lists in `%APPDATA%\REAPER\Data`: the
+`color_maps` and `text_strings` folders from
+[yarg-reaper-template](https://github.com/shadowflower64/yarg-reaper-template), plus
+`rockband_vox-other.png` from the RBN installer for vocals.
 
 ## Commands
 
 Run each as `uv run yarg-pipeline <command>`; add `--help` for its options.
 
 | Command | What it does |
-| --- | --- |
+| -- | -- |
 | `doctor` | Checks that UVR, the separation models and REAPER are installed |
 | `audio stems <song> <new folder>` | Splits a song into `drums.wav`, `bass.wav`, `guitar.wav` and so on |
 | `audio kit <drum stem> <new folder>` | Splits a drum stem into kick, snare, toms, hi-hat, ride and crash |
@@ -36,16 +37,25 @@ Run each as `uv run yarg-pipeline <command>`; add `--help` for its options.
 
 Choose the separation models in `yarg-pipeline.toml`; any model UVR 6 has installed works.
 
-`chart drums --bpm 164` refines a rough tempo against the whole song, rebuilds the tempo map
-and snaps notes to the grid. It refuses if the song does not hold one tempo. Without `--bpm`
-the project's tempo map is kept and notes go at the exact time of each hit.
+`chart drums --bpm 164` refines a rough tempo against the whole song, rebuilds the tempo map and
+snaps notes to the grid. It refuses if the song does not hold one tempo. Without `--bpm` the
+project's tempo map is kept and notes go at the exact time of each hit.
 
-`chart drums --profile <file>` charts a song differently from the default. A profile names only
-what it changes; [profiles/default.toml](profiles/default.toml) lists every choice.
+`chart drums --profile <file>` charts a song differently from the default. A profile names only what
+it changes; [profiles/default.toml](profiles/default.toml) lists every choice.
 
 ## Development
 
 Standards, layout and checks are in [docs/CONVENTIONS.md](docs/CONVENTIONS.md).
 
-Audio, stems, model weights and `*_rb3con` files are git-ignored. Keep it that way:
-the songs are copyrighted.
+Audio, stems, model weights and `*_rb3con` files are git-ignored. Keep it that way: the songs are
+copyrighted.
+
+## License
+
+Copyright (C) 2026 jdeloren. Free software under the [GNU General Public License v3.0](LICENSE): use
+it, change it and share it, and share any changed version under the same license. It comes with no
+warranty.
+
+The license covers this code only. Songs, UVR, REAPER and separation models each have their own
+terms.

@@ -1,0 +1,6 @@
+wrap = 100
+number = true
+exclude = [".venv/**"]
+
+[plugin.tables]
+compact_tables = true
