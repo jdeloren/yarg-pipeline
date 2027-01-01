@@ -36,7 +36,7 @@ def first_sound_s(file):
 def test_a_song_folder_holds_the_chart_the_stems_and_the_details(song, stems, tmp_path):
     cover = tmp_path / "front.JPG"
     cover.write_bytes(b"picture")
-    sections = SongProfile(sections=(Section(name="verse", at_s=0), Section(name="chorus_1", at_s=20)))
+    sections = SongProfile(sections=(Section(name="verse", at=0), Section(name="chorus_1", at=20)))
     songs = tmp_path / "songs"
     songs.mkdir()
     exporter = Exporter(song, DETAILS.model_copy(update={"cover": cover}), sections)

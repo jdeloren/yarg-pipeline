@@ -24,7 +24,7 @@ def ringing_crash(tmp_path):
 
 def test_ringing_is_not_a_new_hit_and_a_swell_counts_from_its_start(ringing_crash):
     noticed = [Onset(time_s, 1.0) for time_s in (1.08, 1.18, 1.28, 1.5, 1.8, 2.2, 3.08, 3.2, 3.6)]
-    kept = RingingGate(ringing_crash, min_rise_db=8, hold_s=0.25).passed(noticed)
+    kept = RingingGate(ringing_crash, min_rise=8, hold=0.25).passed(noticed)
     assert [onset.time_s for onset in kept] == pytest.approx([1.0, 3.0], abs=0.03)
 
 
@@ -37,10 +37,10 @@ def test_a_crash_is_found_from_its_start_though_a_later_ripple_is_stronger(tmp_p
     path = tmp_path / "crash.wav"
     sf.write(path, 0.1 * level * np.random.default_rng(0).normal(0, 1, len(level)), RATE)
     onsets = find_onsets(path, sensitivity=0.5, keep_ripples=True)
-    kept = RingingGate(path, min_rise_db=8, hold_s=0.25).passed(onsets)
+    kept = RingingGate(path, min_rise=8, hold=0.25).passed(onsets)
     assert [onset.time_s for onset in kept] == pytest.approx([1.0], abs=0.03)
 
 
 def test_a_crash_noticed_late_is_not_compared_with_itself(ringing_crash):
-    kept = RingingGate(ringing_crash, min_rise_db=8, hold_s=0.25).passed([Onset(1.13, 1.0)])
+    kept = RingingGate(ringing_crash, min_rise=8, hold=0.25).passed([Onset(1.13, 1.0)])
     assert [onset.time_s for onset in kept] == pytest.approx([1.0], abs=0.03)

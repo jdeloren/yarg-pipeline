@@ -21,7 +21,7 @@ class GuitarPart:
 
     strums: tuple[Strum, ...]
     most_per_s: int = 6
-    min_sustain_beats: float = 0.75
+    min_sustain: float = 0.75
     mapper: FretMapper = field(default_factory=FretMapper)
     feel: StrumFeel = field(default_factory=StrumFeel)
     passages: tuple[Passage, ...] = ()
@@ -95,7 +95,7 @@ class GuitarPart:
     def _length(self, beat: float, end: float, following: float) -> float:
         """Return how long a strum is held, leaving a gap before the next."""
         held = min(end, following - self._SHORT_BEATS) - beat
-        return held if held >= self.min_sustain_beats else min(self._SHORT_BEATS, following - beat)
+        return held if held >= self.min_sustain else min(self._SHORT_BEATS, following - beat)
 
     def _passage(self, strum: Strum) -> Passage | None:
         """Return the passage a strum is in, if any."""

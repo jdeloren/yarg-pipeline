@@ -16,5 +16,5 @@ def test_bars_start_where_the_harmony_changes(tmp_path, pickup):
     pitch = np.array([110, 146.8, 98, 130.8])[bar % 4]
     sf.write(tmp_path / "bass.wav", 0.3 * np.sin(2 * np.pi * pitch * seconds), RATE)
     bar_found = BarFinder([tmp_path / "bass.wav"]).first_bar(SteadyTempo(60 / BEAT_S, 0, 0))
-    assert bar_found.at_s == pytest.approx(pickup * BEAT_S)
+    assert bar_found.at == pytest.approx(pickup * BEAT_S)
     assert bar_found.lead > 0.5

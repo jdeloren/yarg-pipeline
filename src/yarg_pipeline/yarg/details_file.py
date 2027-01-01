@@ -22,7 +22,7 @@ class DetailsFile:
             for name, level in details.difficulty.levels(parts).items()
         }
 
-    def text(self, *, length_s: float, preview_at_s: float) -> str:
+    def text(self, *, length_s: float, preview_at: float) -> str:
         """Return the file, for audio of a length. Times are seconds into that audio."""
         details = self._details
         lines = {
@@ -35,7 +35,7 @@ class DetailsFile:
             "charter": details.charter,
             "rating": details.rating_number,
             "song_length": round(length_s * 1000),
-            "preview_start_time": round(preview_at_s * 1000),
+            "preview_start_time": round(preview_at * 1000),
             "delay": 0,
             "pro_drums": self._levels["drums"] != self._NOT_PLAYED or None,
             "multiplier_note": self._ENERGY_PITCH,

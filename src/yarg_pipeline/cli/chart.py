@@ -51,7 +51,7 @@ def drums(
     """Draft Expert pro drums."""
     tempo = None if bpm is None else TempoFinder(stem).near(bpm)
     choices = load_profile(profile)
-    drafter = Drafter(project, out, tempo, end_s=choices.song.end_s)
+    drafter = Drafter(project, out, tempo, end_s=choices.song.end)
     hit_count = drafter.add(Drums(find_stems(kit), choices.drums))
     drafter.save()
     if tempo:
@@ -78,7 +78,7 @@ def guitar(
     """Draft Expert guitar, on the beats the project already has."""
     choices = load_profile(profile)
     feel = choices.guitar.model_copy(update={"light_strums": light_strums} if light_strums else {})
-    drafter = Drafter(project, out, on_grid=True, end_s=choices.song.end_s, only=choices.song.spans(section or ()))
+    drafter = Drafter(project, out, on_grid=True, end_s=choices.song.end, only=choices.song.spans(section or ()))
     strum_count = drafter.add(Guitar(stem, read_notes(notes), feel, rival=rival, sections=choices.song.sections))
     drafter.save()
     typer.echo(f"{strum_count} strums written to {out}")
@@ -94,7 +94,7 @@ def bass(
 ) -> None:
     """Draft Expert bass, as single notes on the beats the project already has."""
     choices = load_profile(profile)
-    drafter = Drafter(project, out, on_grid=True, end_s=choices.song.end_s)
+    drafter = Drafter(project, out, on_grid=True, end_s=choices.song.end)
     note_count = drafter.add(Bass(stem, choices.bass))
     drafter.save()
     typer.echo(f"{note_count} notes written to {out}")
@@ -111,7 +111,7 @@ def vocals(
 ) -> None:
     """Draft lead vocals, with a note for each syllable."""
     choices = load_profile(profile)
-    drafter = Drafter(project, out, end_s=choices.song.end_s)
+    drafter = Drafter(project, out, end_s=choices.song.end)
     note_count = drafter.add(Vocals(stem, LyricAligner.read(words), choices.vocals))
     drafter.save()
     typer.echo(f"{note_count} notes written to {out}")

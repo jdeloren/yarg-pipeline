@@ -1,26 +1,27 @@
 # The default charting profile, spelled out. To chart a song differently, make a file
 # with only the lines you want to change and pass it: chart drums ... --profile <file>
+# Nothing has its unit in its name: times are in seconds and loudness in decibels, unless a comment says otherwise.
 
 # The song's own facts have no default. Times are seconds into its audio, not on the project's ruler:
 # [song]
-# end_s = 256.3                 # nothing is charted after this, such as a hidden track
-# sections = [{ name = "intro", at_s = 0.1 }, { name = "verse_1", at_s = 10.5 }]
+# end = 256.3                 # nothing is charted after this, such as a hidden track
+# sections = [{ name = "intro", at = 0.1 }, { name = "verse_1", at = 10.5 }]
 # A section can have its own guitar sensitivity, min_brush_share and attacks:
-#   { name = "outro", at_s = 200, guitar = { attacks = "enough" } }
+#   { name = "outro", at = 200, guitar = { attacks = "enough" } }
 # It can also be a solo:
-#   { name = "solo", at_s = 150, solo = ["guitar"] }
+#   { name = "solo", at = 150, solo = ["guitar"] }
 
 [drums]
 grid_divisions = [3, 4, 6, 8]   # parts of a beat notes may snap to; [4] is plain sixteenths
 leave_out = []                  # kit pieces not to chart, such as ["toms"] when other sounds leak into them
-echo_s = 0.12                   # a much weaker hit this soon after another on the same piece is its echo...
+echo = 0.12                     # a much weaker hit this soon after another on the same piece is its echo...
 max_echo_share = 0.5            # ...if it is no more than this share as strong
-min_leak_db = 8                 # a tom this much quieter than a snare struck with it is the snare heard through
-max_below_around_db = 7         # charts snare and tom strokes at most this much quieter than those around them
-max_click_below_usual_db = 14   # a kick whose click is this much weaker than usual only swells; 0 keeps them all
-min_crash_surge_db = 2.5        # a crash that comes back this much as a kick lands is struck again; 0 never looks
+min_leak = 8                    # a tom this much quieter than a snare struck with it is the snare heard through
+max_below_around = 7            # charts snare and tom strokes at most this much quieter than those around them
+max_click_below_usual = 14      # a kick whose click is this much weaker than usual only swells; 0 keeps them all
+min_crash_surge = 2.5           # a crash that comes back this much as a kick lands is struck again; 0 never looks
 tom_lanes = ["green", "blue", "yellow"]   # from the lowest tom up; leave out a lane that busy cymbals need
-fastest_cymbals_s = 0           # of cymbals closer than this, one is charted; raise it if they look sporadic
+fastest_cymbals = 0             # of cymbals closer than this, one is charted; raise it if they look sporadic
 
 [drums.sensitivity]             # 0 to 1; lower charts more, quieter hits
 kick = 0.30
@@ -31,12 +32,12 @@ ride = 0.35
 crash = 0.50
 
 [drums.gates.crash]             # any drum can have one; it stops ringing from counting as new hits
-min_rise_db = 8                 # how far a hit must rise above what is already ringing
-hold_s = 0.25                   # how long after a hit before the next can count
+min_rise = 8                    # how far a hit must rise above what is already ringing
+hold = 0.25                     # how long after a hit before the next can count
 
 [drums.gates.toms]
-min_rise_db = 10
-hold_s = 0.1
+min_rise = 10
+hold = 0.1
 
 [drums.cymbal_lanes]            # yellow, blue or green
 hi-hat = "yellow"
@@ -45,81 +46,82 @@ crash = "green"
 
 [guitar]
 sensitivity = 0.4               # 0 to 1; lower charts notes the detector is less sure of
-max_below_usual_db = 20         # strums this much quieter than the usual one are left out
-min_stroke_db = 1               # how much louder a strum must make the stem; 0 keeps every one heard
+max_below_usual = 20            # strums this much quieter than the usual one are left out
+min_stroke = 1                  # how much louder a strum must make the stem; 0 keeps every one heard
 attacks = "ignored"             # "needed", "enough" or "quick" go by the strokes in the sound; for a bare guitar
-min_attack_db = 12              # how much the sound must jump for a stroke, when attacks count
-min_change_s = 0.15             # the chord does not change sooner than this after a strum of another
-min_lead_db = -3                # how much louder than a leaking instrument a note must be
-heard_late_s = 0.025            # how late the detector hears a note, against the song's beat
-together_s = 0.05               # notes closer than this are one strum
-min_fifth_db = 10               # how clearly a fifth must sound to chart a power chord
-min_repick_db = 19              # how sharp a stroke must be to add a repeated note the detector missed
-fastest_picking_s = 0.11        # strokes closer than this are one
-min_sustain_beats = 0.75        # shorter notes have no tail
+min_attack = 12                 # how much the sound must jump for a stroke, when attacks count
+min_change = 0.15               # the chord does not change sooner than this after a strum of another
+min_lead = -3                   # how much louder than a leaking instrument a note must be
+timing_offset = 0.025           # how late the detector hears a note, against the song's beat
+together = 0.05                 # notes closer than this are one strum
+min_fifth = 10                  # how clearly a fifth must sound to chart a power chord
+min_repick = 19                 # how sharp a stroke must be to add a repeated note the detector missed
+fastest_picking = 0.11          # strokes closer than this are one
+min_sustain = 0.75              # in beats; shorter notes have no tail
 min_brush_share = 0.62          # 0 to 1; lower charts lighter strokes between strums
 chord_change_cost = 0.3         # how different strums must sound to be a new chord; higher changes less
 chord_likeness = 0.75           # 0 to 1; how alike two stretches must sound to be the same chord
 chord_share = 0.3               # 0 to 1; raise it if single-note riffs are charted as chords
 lane_hold = 0.35                # low: single notes follow each step; high: a pitch keeps its lane
-lane_range_beats = 16           # how far around a note the music sets its range of lanes
+lane_range = 16                 # in beats; how far around a note the music sets its range of lanes
 light_strums = "full"           # the feel of the whole song: "full" charts light strums like the rest,
                                 # "two_notes" leaves their lowest note out
-light_strum_db = 1.5            # how much softer than usual a light strum is
-most_strums_per_s = 6           # the weakest strums beyond this are left out
+light_strum_drop = 1.5          # how much softer than usual a light strum is
+max_strum_rate = 6              # in a second; the weakest strums beyond this are left out
 grid_divisions = [3, 4, 6, 8]
 
 [bass]                          # those not explained mean what they do for guitar
-min_stroke_db = 2.5             # how much louder a repeated note must make the stem; lower charts softer ones
-max_below_usual_db = 20
-fastest_picking_s = 0.11
-min_sustain_beats = 0.75
-most_notes_per_s = 6
+min_stroke = 2.5                # how much louder a repeated note must make the stem; lower charts softer ones
+max_below_usual = 20
+timing_offset = 0               # how far behind the beat the bassist plays, such as 0.03
+fastest_picking = 0.11
+min_sustain = 0.75              # in beats
+max_note_rate = 6               # in a second
 lane_hold = 2                   # higher than for guitar, as a bass repeats its riffs
-lane_range_beats = 2.5          # short, so a riff keeps its shape when it moves to another chord
+lane_range = 2.5                # in beats; short, so a riff keeps its shape when it moves to another chord
 grid_divisions = [3, 4, 6, 8]
 
 [easier]                        # Hard, Medium and Easy, made from Expert
 kept = "steady"                 # the feel: "steady" keeps the beat, "rhythm" keeps new chords and entrances
 
 [easier.guitar.hard]
-min_gap_s = 0.13                # the least time between two strums...
-min_change_gap_s = 0.3          # ...and where the hand changes shape...
+min_gap = 0.13                  # the least time between two strums...
+min_change_gap = 0.3            # ...and where the hand changes shape...
 min_move_lanes = 1              # ...and a finger goes this many lanes or more
 lanes = 5
 most_notes = 3
 
 [easier.guitar.medium]
-min_gap_s = 0.4
-min_change_gap_s = 0.4
+min_gap = 0.4
+min_change_gap = 0.4
 min_move_lanes = 1
 lanes = 4
 most_notes = 3
 
 [easier.guitar.easy]
-min_gap_s = 1.0
-min_change_gap_s = 1.0
+min_gap = 1.0
+min_change_gap = 1.0
 min_move_lanes = 1
 lanes = 3
 most_notes = 1
 
 [easier.bass.hard]
-min_gap_s = 0.13
-min_change_gap_s = 0.3
+min_gap = 0.13
+min_change_gap = 0.3
 min_move_lanes = 3
 lanes = 5
 most_notes = 2
 
 [easier.bass.medium]
-min_gap_s = 0.4
-min_change_gap_s = 0.4
+min_gap = 0.4
+min_change_gap = 0.4
 min_move_lanes = 1
 lanes = 4
 most_notes = 1
 
 [easier.bass.easy]
-min_gap_s = 1.5
-min_change_gap_s = 1.5
+min_gap = 1.5
+min_change_gap = 1.5
 min_move_lanes = 1
 lanes = 3
 most_notes = 1
@@ -129,23 +131,23 @@ driven_by = "cymbals"           # what drives the song and stays longest: with "
                                 # "kick" cymbals do
 
 [easier.drums.hard]
-min_gap_s = 0.13                # the least time between two hits, unless they are together
-min_kick_gap_s = 0.25           # the least time between two kicks, unless they drive the song
+min_gap = 0.13                  # the least time between two hits, unless they are together
+min_kick_gap = 0.25             # the least time between two kicks, unless they drive the song
 most_hands = 2                  # the most struck by hand at once
 
 [easier.drums.medium]
-min_gap_s = 0.27
-min_kick_gap_s = 0.6
+min_gap = 0.27
+min_kick_gap = 0.6
 most_hands = 2
 
 [easier.drums.easy]
-min_gap_s = 0.5
-min_kick_gap_s = 1.2
+min_gap = 0.5
+min_kick_gap = 1.2
 most_hands = 1
 
 [vocals]
-min_slide_s = 0.15              # a new pitch held this long within a syllable is a note of its own...
-min_slide_semitones = 1.5       # ...if it is at least this far from the last
+min_slide_time = 0.15           # a new pitch held this long within a syllable is a note of its own...
+min_slide_distance = 1.5        # ...if it is at least this many semitones from the last
 split_at_note_changes = true    # write a word whose note changes as fl-y; false marks its later notes +
 
 [energy]                        # placed last, for the whole song at once
@@ -153,17 +155,17 @@ flow = "balanced"               # how often energy comes: "scarce", "balanced" o
 fewest = 4                      # the least phrases each part gets, however short the song
 band_wide_share = 0.25          # how many of a part's phrases guitar, bass and drums share; the rest are its own
 fewest_band_wide = 1            # the least they share
-usual_beats = 7                 # a phrase is as long as the music makes it, but near this if it can be
-shortest_beats = 1
-longest_beats = 16
+usual_length = 7                # in beats; a phrase is as long as the music makes it, but near this if it can be
+shortest_length = 1             # in beats
+longest_length = 16             # in beats
 min_notes = 3                   # the least notes a phrase has on Expert, unless it is one held note
-min_gap_beats = 4               # the least between two phrases of a part
-runway_beats = 16               # the least a part plays before its first phrase
+min_gap = 4                     # in beats; the least between two phrases of a part
+runway = 16                     # in beats; the least a part plays before its first phrase
 crash_pull = 0.5                # how much a phrase likes to start on a kick and crash; 0 ignores them
-fill_beats = 4                  # how long a drum fill lasts
-fill_every_s = 15               # the least time between two drum fills
+fill_length = 4                 # in beats; how long a drum fill lasts
+fill_every = 15                 # the least time between two drum fills
 
-[energy.phrase_every_s]         # about how often each part gets a phrase, for each flow
+[energy.phrase_every]           # about how often each part gets a phrase, for each flow
 scarce = 45
 balanced = 32
 generous = 20

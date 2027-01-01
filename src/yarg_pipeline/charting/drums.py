@@ -55,7 +55,7 @@ class Drums:
         hits += [hit for piece in self._played if piece not in self._STRUCK for hit in self._piece_hits(piece)]
         if not hits:
             raise PipelineError("no drum hits found")
-        return DrumPart(tuple(hits), self._profile.fastest_cymbals_s).playable()
+        return DrumPart(tuple(hits), self._profile.fastest_cymbals).playable()
 
     @property
     def _played(self) -> list[KitPiece]:
@@ -77,16 +77,16 @@ class Drums:
     def _kicks(self) -> list[Onset]:
         """Return the kicks that are struck, not swells as low as one."""
         kicks = self._plain("kick")
-        if not self._profile.max_click_below_usual_db:
+        if not self._profile.max_click_below_usual:
             return kicks
-        return ClickGate(self._kit["kick"], max_below_usual_db=self._profile.max_click_below_usual_db).passed(kicks)
+        return ClickGate(self._kit["kick"], max_below_usual=self._profile.max_click_below_usual).passed(kicks)
 
     def _crashes(self) -> list[Onset]:
         """Return the crashes, with those that only the kick gives away."""
         crashes = self._plain("crash")
-        if not self._profile.min_crash_surge_db or not self._is_heard("kick"):
+        if not self._profile.min_crash_surge or not self._is_heard("kick"):
             return crashes
-        surges = KickedCrashes(self._kit["crash"], self._kicks(), min_surge_db=self._profile.min_crash_surge_db)
+        surges = KickedCrashes(self._kit["crash"], self._kicks(), min_surge_db=self._profile.min_crash_surge)
         return surges.completed(crashes)
 
     def _is_heard(self, piece: KitPiece) -> bool:
@@ -95,12 +95,12 @@ class Drums:
 
     def _piece_onsets(self, piece: KitPiece, stem: Path) -> list[Onset]:
         """Return when a piece is struck, without the ringing of pieces that have a gate."""
-        echoes = EchoFilter(within_s=self._profile.echo_s, max_share=self._profile.max_echo_share)
+        echoes = EchoFilter(within_s=self._profile.echo, max_share=self._profile.max_echo_share)
         gate = self._profile.gates.get(piece)
         onsets = find_onsets(stem, sensitivity=self._profile.sensitivity[piece], keep_ripples=gate is not None)
         if gate is None:
             return echoes.passed(onsets)
-        return RingingGate(stem, min_rise_db=gate.min_rise_db, hold_s=gate.hold_s).passed(onsets)
+        return RingingGate(stem, min_rise=gate.min_rise, hold=gate.hold).passed(onsets)
 
     @property
     def _piece_lanes(self) -> dict[str, int]:
@@ -121,15 +121,15 @@ class Drums:
         if snare is None:
             return onsets
         struck = self._piece_onsets("snare", snare)
-        return LeakFilter(stem, snare, struck, min_lead_db=self._profile.min_leak_db).passed(onsets)
+        return LeakFilter(stem, snare, struck, min_lead=self._profile.min_leak).passed(onsets)
 
     def _struck(self) -> list[DrumHit]:
         """Return the hits on the snare and toms, charted alike where they sound alike."""
         stems = {piece: self._kit[piece] for piece in self._STRUCK if self._is_heard(piece)}
         strokes = [stroke for piece, stem in stems.items() for stroke in self._strokes(piece, stem)]
-        if len(stems) == len(self._STRUCK) and self._profile.max_below_around_db and self._is_heard("hi-hat"):
+        if len(stems) == len(self._STRUCK) and self._profile.max_below_around and self._is_heard("hi-hat"):
             heard = [*stems.values(), self._kit["hi-hat"]]
-            strokes = StrokeEvener(heard, max_below_db=self._profile.max_below_around_db).evened(strokes)
+            strokes = StrokeEvener(heard, max_below_db=self._profile.max_below_around).evened(strokes)
         toms = [(stroke, stroke.pitch_hz) for stroke in strokes if stroke.pitch_hz is not None]
         lanes = TomLanes([self.LANE_BY_COLOR[color] for color in self._profile.tom_lanes])
         tom_hits = [

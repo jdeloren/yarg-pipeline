@@ -42,7 +42,7 @@ class LineFinder:
         else:
             starts = sorted({start for part in parts for start in self._starts(part)})
             ends = sorted({end for part in parts for end in self._ends(part)})
-            shortest, longest = self._profile.shortest_beats, self._profile.longest_beats
+            shortest, longest = self._profile.shortest_length, self._profile.longest_length
             spans = {Span(start, end) for start in starts for end in ends if shortest <= end - start <= longest}
         return {span: self._worth(parts, span) for span in spans if all(self._is_line(part, span) for part in parts)}
 
@@ -75,5 +75,5 @@ class LineFinder:
             + self._SECTION_WORTH * (span.start in self._sections)
             + self._BAR_WORTH * (span.start % self._BEATS_PER_BAR == 0)
             + self._BUSY_WORTH * min(busy, self._MOST_BUSY)
-            - self._LENGTH_WORTH * abs(log2(span.length / self._profile.usual_beats))
+            - self._LENGTH_WORTH * abs(log2(span.length / self._profile.usual_length))
         )

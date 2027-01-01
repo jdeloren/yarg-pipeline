@@ -36,6 +36,7 @@ def migrate(old_project: Annotated[Path, typer.Argument(help="A project made wit
 
 @app.command()
 def new(
+    context: typer.Context,
     out: Annotated[Path, typer.Argument(help="The new project.")],
     stems: Annotated[Path, typer.Argument(help="The folder `audio split` made from the song.")],
     *,
@@ -44,7 +45,7 @@ def new(
     first_bar: Annotated[float | None, typer.Option(help="When the first bar starts in the song, in seconds.")] = None,
 ) -> None:
     """Start a song's project from its stems: its tempo and bars found, its parts empty."""
-    template = template or config.load().reaper.template
+    template = template or config.load(context.obj).reaper.template
     if template is None:
         raise PipelineError("say what to lay the project out like: give --template, or add template to [reaper]")
     start = ProjectBuilder(template, find_stems(stems)).build(out, bpm=bpm, first_bar_s=first_bar)
@@ -92,7 +93,7 @@ def outline(
     """Write a song's sections and its end into a copy of a project."""
     song = load_profile(profile).song
     copy = ChartingProject(project)
-    copy.outline({section.name: section.at_s for section in song.sections}, end_s=song.end_s)
+    copy.outline({section.name: section.at for section in song.sections}, end_s=song.end)
     copy.save_copy(out)
     typer.echo(f"{len(song.sections)} sections written to {out}")
 

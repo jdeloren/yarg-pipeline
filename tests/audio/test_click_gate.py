@@ -25,9 +25,9 @@ def test_a_swell_is_not_a_kick_but_a_soft_kick_is(tmp_path):
     struck = [(second + 1.0, 0.8) for second in range(6)] + [(7.5, 0.1)]
     stem = write_kicks(tmp_path / "kick.wav", struck, swells=[(9.0, 0.8)])
     times = [*(time_s for time_s, _ in struck), 9.0]
-    passed = ClickGate(stem, max_below_usual_db=14).passed([Onset(time_s, 1) for time_s in times])
+    passed = ClickGate(stem, max_below_usual=14).passed([Onset(time_s, 1) for time_s in times])
     assert [onset.time_s for onset in passed] == times[:-1]
 
 
 def test_no_kicks_pass_as_none(tmp_path):
-    assert ClickGate(write_kicks(tmp_path / "kick.wav", []), max_below_usual_db=14).passed([]) == []
+    assert ClickGate(write_kicks(tmp_path / "kick.wav", []), max_below_usual=14).passed([]) == []

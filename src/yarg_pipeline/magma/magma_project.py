@@ -75,7 +75,7 @@ class MagmaProject:
         self._details = details
         self._levels = details.difficulty.levels(parts)
 
-    def write(self, folder: Path, tracks: Mapping[str, Path], *, preview_at_s: float, target: Path) -> Path:
+    def write(self, folder: Path, tracks: Mapping[str, Path], *, preview_at: float, target: Path) -> Path:
         """Write the project to the folder its files are in, for Magma to compile to a target."""
         details, genre = self._details, Genre.closest_to(self._details.genre)
         has_voice = self._levels["vocals"] is not None
@@ -90,7 +90,7 @@ class MagmaProject:
             track=details.track or 1,
             singer=details.singer,
             voices=int(has_voice),
-            preview_ms=round(preview_at_s * 1000),
+            preview_ms=round(preview_at * 1000),
             ranks="\n".join(self._rank_lines()),
             tracks="\n".join(self._track_line(name, tracks.get(name)) for name in self._TRACKS),
             midi=self._path(folder / self.MIDI),

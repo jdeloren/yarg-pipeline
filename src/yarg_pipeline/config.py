@@ -77,7 +77,7 @@ class Config(Settings):
     charter: str | None = None
 
 
-def load(path: Path = DEFAULT_FILE) -> Config:
+def load(path: Path) -> Config:
     """Read and validate the settings file."""
     if not path.is_file():
         raise PipelineError(f"{path} not found. Copy {EXAMPLE_FILE} to {path} and edit it.")

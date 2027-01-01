@@ -29,7 +29,7 @@ class SongSheet:
         "track": "its place on the album; can be left out",
         "charter": "who made the chart; a usual one can go in yarg-pipeline.toml",
         "cover": "a .png or .jpg beside this file; can be left out",
-        "preview_at_s": "where the song list starts playing, in seconds into the song; its first chorus if left out",
+        "preview_at": "where the song list starts playing, in seconds into the song; its first chorus if left out",
         "rating": '"family friendly", "supervision recommended" or "mature"',
         "singer": '"male" or "female", on stage in Rock Band; male if left out',
     }

@@ -41,7 +41,7 @@ def test_a_slide_is_a_note_of_its_own_unless_the_profile_wants_longer(tmp_path):
     marked = Vocals(stem, [syllable("oh", 0)], VocalsProfile(split_at_note_changes=False)).listen().sung
     assert [note.text for note in marked] == ["oh", "+"]
     assert sung[1].start_s == pytest.approx(0.5, abs=0.06)
-    assert len(Vocals(stem, [syllable("oh", 0)], VocalsProfile(min_slide_s=0.8)).listen()) == 1
+    assert len(Vocals(stem, [syllable("oh", 0)], VocalsProfile(min_slide_time=0.8)).listen()) == 1
 
 
 def test_a_lone_note_an_octave_out_is_moved_back_but_a_high_passage_stays(tmp_path):

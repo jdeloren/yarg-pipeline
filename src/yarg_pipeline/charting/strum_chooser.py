@@ -23,13 +23,13 @@ class StrumChooser:
 
     `steady` keeps those on the beat, so an easier part is the song's pulse. `rhythm` keeps those that start
     a phrase or a new chord, or ring on, so an easier part is an outline of the strumming itself.
-    Kept strums are at least `min_gap_s` apart, or `min_change_gap_s` where the hand must change shape,
+    Kept strums are at least `min_gap` apart, or `min_change_gap` where the hand must change shape,
     not only add or lift a finger, and a finger goes `min_move_lanes` or more.
     """
 
     kept: KeptStrums
-    min_gap_s: float
-    min_change_gap_s: float
+    min_gap: float
+    min_change_gap: float
     min_move_lanes: int = 1
 
     _BEATS_PER_BAR: ClassVar[int] = 4
@@ -67,7 +67,7 @@ class StrumChooser:
 
     def _has_time(self, before: ChartedStrum, after: ChartedStrum, gap_s: float) -> bool:
         """Return whether there is time to play one strum after another."""
-        needed_s = self.min_change_gap_s if self._is_move(before, after) else self.min_gap_s
+        needed_s = self.min_change_gap if self._is_move(before, after) else self.min_gap
         return gap_s >= needed_s - self._SAME_TIME_S
 
     def _is_move(self, before: ChartedStrum, after: ChartedStrum) -> bool:

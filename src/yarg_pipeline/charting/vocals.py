@@ -169,11 +169,11 @@ class Vocals:
         runs = [(first, last, float(np.median(heard[first:last]))) for first, last in pairwise(edges)]
         shortest = min(range(len(runs)), key=lambda index: runs[index][1] - runs[index][0])
         first, last, pitch = runs[shortest]
-        if (last - first) * PitchTracker.FRAME_S < self._profile.min_slide_s:
+        if (last - first) * PitchTracker.FRAME_S < self._profile.min_slide_time:
             beside = [
                 (abs(runs[index][2] - pitch), index) for index in (shortest - 1, shortest + 1) if 0 <= index < len(runs)
             ]
             return edges[max(shortest, min(beside)[1])]
         moves = [(abs(after[2] - before[2]), after[0]) for before, after in pairwise(runs)]
         smallest, edge = min(moves)
-        return edge if smallest < self._profile.min_slide_semitones else None
+        return edge if smallest < self._profile.min_slide_distance else None

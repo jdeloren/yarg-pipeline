@@ -218,12 +218,12 @@ class ChartingProject:
         """
         start_s = self.song_start_s
         end_s = min(end_s or float("inf"), *(self._project.audio_length_s(track) for track in self.stem_tracks))
-        if late := [name for name, at_s in sections.items() if at_s >= end_s]:
+        if late := [name for name, at in sections.items() if at >= end_s]:
             raise PipelineError(f"{late[0]} starts after the song ends")
         end_beat = self.tempo_map.beat_at(start_s + end_s)
         texts = [
             (self.tempo_map.beat_at(start_s), "[music_start]"),
-            *((round(self.tempo_map.beat_at(start_s + at_s)), f"[prc_{name}]") for name, at_s in sections.items()),
+            *((round(self.tempo_map.beat_at(start_s + at)), f"[prc_{name}]") for name, at in sections.items()),
             (end_beat - self._MUSIC_END_BEATS, "[music_end]"),
             (end_beat, "[end]"),
         ]

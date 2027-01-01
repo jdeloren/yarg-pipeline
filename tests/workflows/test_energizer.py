@@ -6,7 +6,7 @@ from yarg_pipeline.reaper.charting_project import ChartingProject
 from yarg_pipeline.workflows.energizer import Energizer
 
 PROFILE = ChartProfile(
-    song=SongProfile(sections=(Section(name="verse", at_s=0), Section(name="solo", at_s=20, solo=("guitar",)))),
+    song=SongProfile(sections=(Section(name="verse", at=0), Section(name="solo", at=20, solo=("guitar",)))),
     energy=EnergyProfile(fewest=2),
 )
 

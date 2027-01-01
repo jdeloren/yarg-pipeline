@@ -28,7 +28,7 @@ class DrumPart:
     """Drum hits in order of time."""
 
     hits: tuple[DrumHit, ...]
-    fastest_cymbals_s: float = 0
+    fastest_cymbals: float = 0
 
     _HANDS: ClassVar[int] = 2
     _TOGETHER_S: ClassVar[float] = 0.03
@@ -85,7 +85,7 @@ class DrumPart:
         drum_times = {hit.time_s for hit in drums}
         kept: list[DrumHit] = []
         for cymbal in sorted(cymbals, key=lambda hit: (hit.time_s not in drum_times, -hit.strength)):
-            if not any(0 < abs(cymbal.time_s - other.time_s) < self.fastest_cymbals_s for other in kept):
+            if not any(0 < abs(cymbal.time_s - other.time_s) < self.fastest_cymbals for other in kept):
                 kept.append(cymbal)
         return drums + kept
 

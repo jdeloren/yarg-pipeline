@@ -22,7 +22,7 @@ def picked(tmp_path):
                 swell = np.clip(since / (0.06 if harmonic < 4 else 0.002), 0, 1)
                 audio += 0.02 * swell * np.exp(-since * 25) * np.sin(2 * np.pi * 110 * harmonic * time_s)
         sf.write(tmp_path / "guitar.wav", audio, RATE)
-        return RepickListener(tmp_path / "guitar.wav", min_attack_db=19)
+        return RepickListener(tmp_path / "guitar.wav", min_attack=19)
 
     return write
 

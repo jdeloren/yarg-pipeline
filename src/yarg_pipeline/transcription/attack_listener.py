@@ -37,9 +37,9 @@ class AttackListener:
     _MISSED_STRENGTH = 0.45
     _STILL_RINGING_S = 0.7
 
-    def __init__(self, stem: Path, *, min_attack_db: float, hears_picks: bool = False) -> None:
+    def __init__(self, stem: Path, *, min_attack: float, hears_picks: bool = False) -> None:
         """Measure a stem, and take how strong an attack must be and whether the noise of the pick counts."""
-        self._min_attack_db = min_attack_db
+        self._min_attack = min_attack
         audio, rate = sf.read(stem, always_2d=True, dtype="float32")
         sound = audio.mean(1)
         bands_hz = (*self._STRINGS_HZ, self._PICK_HZ) if hears_picks else self._STRINGS_HZ
@@ -48,7 +48,7 @@ class AttackListener:
     def timed(self, strums: Sequence[Strum]) -> list[Strum]:
         """Return the strums with an attack of their own, each moved to it."""
         timed: dict[int, Strum] = {}
-        peaks = self._peaks(self._min_attack_db)
+        peaks = self._peaks(self._min_attack)
         for strum in strums:
             near = peaks[np.abs(peaks / self._FRAMES_PER_S - strum.start_s) <= self._REACH_S]
             if not len(near):
@@ -58,13 +58,13 @@ class AttackListener:
                 timed[peak] = replace(strum, start_s=peak / self._FRAMES_PER_S)
         return [timed[peak] for peak in sorted(timed)]
 
-    def completed(self, strums: Sequence[Strum], fastest_picking_s: float) -> list[Strum]:
+    def completed(self, strums: Sequence[Strum], fastest_picking: float) -> list[Strum]:
         """Return the strums of chords with those the detector missed, each the chord ringing at the time."""
         found = list(strums)
         for peak in self._peaks(self._MISSED_DB):
             time_s = peak / self._FRAMES_PER_S
             before = max((strum for strum in found if strum.start_s < time_s), key=lambda s: s.start_s, default=None)
-            is_new = all(abs(strum.start_s - time_s) >= fastest_picking_s for strum in found)
+            is_new = all(abs(strum.start_s - time_s) >= fastest_picking for strum in found)
             if before and before.chord and is_new and time_s - before.start_s <= self._STILL_RINGING_S:
                 found.append(replace(before, start_s=time_s, strength=self._MISSED_STRENGTH))
         found.sort(key=lambda strum: strum.start_s)

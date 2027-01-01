@@ -40,7 +40,7 @@ class ProjectBuilder:
         if first_bar_s is None:
             bar = BarFinder([self._stems[name] for name in self._HARMONY_STEMS if name in self._stems])
             found = bar.first_bar(tempo)
-            first_bar_s, lead = found.at_s, found.lead
+            first_bar_s, lead = found.at, found.lead
         project = ChartingProject(self._template)
         project.begin_song(self._stems, bpm=tempo.bpm, first_beat_s=first_bar_s)
         project.save_new(target)

@@ -23,17 +23,17 @@ class BleedFilter:
     _PEAK_WIDTH = 0.012
     _SILENCE_POWER = 1e-12
 
-    def __init__(self, stem: Path, rival: Path, *, min_lead_db: float) -> None:
-        """Read both stems; a note must be at least `min_lead_db` louder in its own."""
+    def __init__(self, stem: Path, rival: Path, *, min_lead: float) -> None:
+        """Read both stems; a note must be at least `min_lead` louder in its own."""
         self._own, self._rate = self._read(stem)
         self._rival, rival_rate = self._read(rival)
         if self._rate != rival_rate:
             raise PipelineError(f"{stem.name} and {rival.name} have different sample rates")
-        self._min_lead_db = min_lead_db
+        self._min_lead = min_lead
 
     def passed(self, notes: Iterable[PlayedNote]) -> list[PlayedNote]:
         """Return the notes that belong to the stem's own instrument."""
-        return [note for note in notes if self._lead_db(note) >= self._min_lead_db]
+        return [note for note in notes if self._lead_db(note) >= self._min_lead]
 
     def _lead_db(self, note: PlayedNote) -> float:
         """Return how much louder a note is in its own stem."""

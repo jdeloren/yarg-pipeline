@@ -5,11 +5,12 @@ The defaults suit most songs. A profile file names only what a song does differe
 
 import tomllib
 from collections.abc import Mapping, Sequence
+from difflib import get_close_matches
 from itertools import pairwise
 from pathlib import Path
 from typing import Annotated, ClassVar, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
 from yarg_pipeline.charting.attacks import Attacks
 from yarg_pipeline.charting.drum_thinner import Driver
@@ -47,20 +48,29 @@ class Choices(BaseModel):
 
     model_config = ConfigDict(frozen=True, extra="forbid", validate_default=True)
 
+    @model_validator(mode="before")
+    @classmethod
+    def _names_are_known(cls, given: object) -> object:
+        """Refuse a name that is not a setting, with the one it is most like."""
+        for name in given if isinstance(given, dict) else ():
+            if name not in cls.model_fields and (alike := get_close_matches(name, cls.model_fields, n=1)):
+                raise ValueError(f"{name} is not a setting here; did you mean {alike[0]}?")
+        return given
+
 
 class Gate(Choices):
     """What a hit must do to count as new, not as the ringing of the last one.
 
-    It must rise `min_rise_db` above what is already sounding, and come `hold_s` after the last hit.
+    It must rise `min_rise` above what is already sounding, and come `hold` after the last hit.
     """
 
-    min_rise_db: Annotated[float, Field(ge=0)]
-    hold_s: Annotated[float, Field(ge=0)]
+    min_rise: Annotated[float, Field(ge=0)]
+    hold: Annotated[float, Field(ge=0)]
 
 
 _GATES: Mapping[KitPiece, Gate] = {
-    "crash": Gate(min_rise_db=8, hold_s=0.25),
-    "toms": Gate(min_rise_db=10, hold_s=0.1),
+    "crash": Gate(min_rise=8, hold=0.25),
+    "toms": Gate(min_rise=10, hold=0.1),
 }
 
 
@@ -71,14 +81,14 @@ class DrumProfile(Choices):
     charts more notes. Pieces in `leave_out` are not charted at all. `gates` are for pieces that ring;
     the rest have none. `grid_divisions` are the parts of a beat notes may snap to.
     `tom_lanes` are for the toms, from the lowest up; leave out a lane that busy cymbals need.
-    A hit within `echo_s` of one on the same piece, and no more than `max_echo_share` as strong, is its echo.
-    A tom heard as the snare is struck, and at least `min_leak_db` quieter, is the snare heard through.
-    A snare or tom is charted if it is at most `max_below_around_db` quieter than those around it, and left
+    A hit within `echo` of one on the same piece, and no more than `max_echo_share` as strong, is its echo.
+    A tom heard as the snare is struck, and at least `min_leak` quieter, is the snare heard through.
+    A snare or tom is charted if it is at most `max_below_around` quieter than those around it, and left
     out if not; higher charts more soft strokes, and 0 charts what each stem has.
-    A kick whose click is more than `max_click_below_usual_db` weaker than usual, for how loud it is, only
+    A kick whose click is more than `max_click_below_usual` weaker than usual, for how loud it is, only
     swells and is left out; 0 keeps them all. A crash still ringing that dips as a kick lands, then comes back
-    by `min_crash_surge_db`, is struck again; 0 never looks for one.
-    Of cymbals closer than `fastest_cymbals_s`, one is charted: the one struck with a drum, or the stronger.
+    by `min_crash_surge`, is struck again; 0 never looks for one.
+    Of cymbals closer than `fastest_cymbals`, one is charted: the one struck with a drum, or the stronger.
     """
 
     leave_out: frozenset[KitPiece] = frozenset()
@@ -86,13 +96,13 @@ class DrumProfile(Choices):
     gates: Mapping[KitPiece, Gate] = {}
     cymbal_lanes: Mapping[Cymbal, Lane] = {}
     tom_lanes: Annotated[tuple[Lane, ...], Field(min_length=1)] = ("green", "blue", "yellow")
-    echo_s: Annotated[float, Field(ge=0)] = 0.12
+    echo: Annotated[float, Field(ge=0)] = 0.12
     max_echo_share: Annotated[float, Field(ge=0, le=1)] = 0.5
-    min_leak_db: Annotated[float, Field(ge=0)] = 8
-    max_below_around_db: Annotated[float, Field(ge=0)] = 7
-    max_click_below_usual_db: Annotated[float, Field(ge=0)] = 14
-    min_crash_surge_db: Annotated[float, Field(ge=0)] = 2.5
-    fastest_cymbals_s: Annotated[float, Field(ge=0)] = 0
+    min_leak: Annotated[float, Field(ge=0)] = 8
+    max_below_around: Annotated[float, Field(ge=0)] = 7
+    max_click_below_usual: Annotated[float, Field(ge=0)] = 14
+    min_crash_surge: Annotated[float, Field(ge=0)] = 2.5
+    fastest_cymbals: Annotated[float, Field(ge=0)] = 0
     grid_divisions: GridDivisions = (3, 4, 6, 8)
 
     @field_validator("sensitivity")
@@ -117,54 +127,54 @@ class DrumProfile(Choices):
 class GuitarProfile(Choices):
     """How guitar is charted.
 
-    `sensitivity` is how sure the note detector must be of a note. Strums more than `max_below_usual_db`
+    `sensitivity` is how sure the note detector must be of a note. Strums more than `max_below_usual`
     quieter than the song's usual one are left out, as are those where the stem does not get at least
-    `min_stroke_db` louder; heavy distortion may need 0, which keeps them all. `min_lead_db` is how much
+    `min_stroke` louder; heavy distortion may need 0, which keeps them all. `min_lead` is how much
     louder a note must be in the guitar than in an instrument that leaks into it; below 0 it may be a little quieter.
-    `heard_late_s` is how late the detector hears a note. Notes within `together_s` are one strum, and
-    `min_fifth_db` is how clearly a fifth must sound to make it a power chord.
-    `min_repick_db` is how sharp a pick stroke must be to add a note the detector missed; lower adds more.
-    Strokes closer than `fastest_picking_s` are one. Notes shorter than `min_sustain_beats` have no tail.
+    `timing_offset` is how late the detector hears a note. Notes within `together` are one strum, and
+    `min_fifth` is how clearly a fifth must sound to make it a power chord.
+    `min_repick` is how sharp a pick stroke must be to add a note the detector missed; lower adds more.
+    Strokes closer than `fastest_picking` are one. Notes shorter than `min_sustain` have no tail.
     `attacks` is what the strokes heard in the sound itself count for. `ignored` charts what the note detector
-    hears. `needed` also wants a stroke of `min_attack_db` for each strum. `enough` charts every clear stroke too,
+    hears. `needed` also wants a stroke of `min_attack` for each strum. `enough` charts every clear stroke too,
     however light, and `quick` even those between the usual places of the grid. They suit a bare guitar, as a
     full band hides its strokes.
-    Chords change no sooner than `min_change_s` after a strum of another.
+    Chords change no sooner than `min_change` after a strum of another.
     `min_brush_share` is how much sound a strum must start, as a share of a chord close by; 0 keeps every
     brushed string.
     `chord_change_cost` is how different strums must sound to be a new chord; higher changes less often.
     `chord_likeness` is how alike two stretches must sound to be one chord; lower makes fewer chords.
     `lane_hold` sets how the lanes of single notes move: a low one follows each step up or down, a high one
-    keeps a pitch on the same lane, so a riff looks alike each time. `lane_range_beats` is how far around a
+    keeps a pitch on the same lane, so a riff looks alike each time. `lane_range` is how far around a
     note the music is taken to set its range of lanes.
     `chord_share` is how much of a stretch must be struck several strings at once; higher charts more of a
     song as single notes.
     `light_strums` sets the feel of the whole song: `full` charts every strum of a chord alike, `two_notes`
-    leaves the lowest note out of light ones. Those are at least `light_strum_db` softer than usual.
+    leaves the lowest note out of light ones. Those are at least `light_strum_drop` softer than usual.
     """
 
     sensitivity: Share = 0.4
-    max_below_usual_db: Positive = 20
-    min_stroke_db: Annotated[float, Field(ge=0)] = 1
-    min_lead_db: float = -3
-    heard_late_s: Annotated[float, Field(ge=0)] = 0.025
-    together_s: Positive = 0.05
-    min_fifth_db: Positive = 10
-    min_repick_db: Positive = 19
-    fastest_picking_s: Positive = 0.11
-    min_sustain_beats: Positive = 0.75
+    max_below_usual: Positive = 20
+    min_stroke: Annotated[float, Field(ge=0)] = 1
+    min_lead: float = -3
+    timing_offset: Annotated[float, Field(ge=0)] = 0.025
+    together: Positive = 0.05
+    min_fifth: Positive = 10
+    min_repick: Positive = 19
+    fastest_picking: Positive = 0.11
+    min_sustain: Positive = 0.75
     attacks: Attacks = Attacks.IGNORED
-    min_attack_db: Positive = 12
-    min_change_s: Annotated[float, Field(ge=0)] = 0.15
+    min_attack: Positive = 12
+    min_change: Annotated[float, Field(ge=0)] = 0.15
     min_brush_share: Annotated[float, Field(ge=0, le=1)] = 0.62
     chord_change_cost: Positive = 0.3
     chord_likeness: Share = 0.75
     chord_share: Share = 0.3
     light_strums: LightStrums = LightStrums.FULL
-    light_strum_db: Positive = 1.5
-    most_strums_per_s: Annotated[int, Field(gt=0)] = 6
+    light_strum_drop: Positive = 1.5
+    max_strum_rate: Annotated[int, Field(gt=0)] = 6
     lane_hold: Positive = 0.35
-    lane_range_beats: Positive = 16
+    lane_range: Positive = 16
     grid_divisions: GridDivisions = (3, 4, 6, 8)
 
     _QUICKEST_STRUM_S: ClassVar[float] = 0.07
@@ -179,8 +189,8 @@ class GuitarProfile(Choices):
         return self.model_copy(
             update={
                 "min_brush_share": 0,
-                "fastest_picking_s": self._QUICKEST_STRUM_S,
-                "most_strums_per_s": self._MOST_QUICK_STRUMS_PER_S,
+                "fastest_picking": self._QUICKEST_STRUM_S,
+                "max_strum_rate": self._MOST_QUICK_STRUMS_PER_S,
                 "grid_divisions": tuple(sorted({*self.grid_divisions, *halves}))
                 if self.attacks is Attacks.QUICK
                 else self.grid_divisions,
@@ -192,29 +202,30 @@ class BassProfile(Choices):
     """How bass is charted: as single notes, heard straight from its stem.
 
     A new pitch is always a new note. The same pitch again is one only where the stem gets at least
-    `min_stroke_db` louder; lower charts softer ones. The other choices mean what they do for guitar; see
-    `GuitarProfile`.
+    `min_stroke` louder; lower charts softer ones. `timing_offset` is how far behind the beat the bassist
+    plays. The other choices mean what they do for guitar; see `GuitarProfile`.
     """
 
-    min_stroke_db: Positive = 2.5
-    max_below_usual_db: Positive = 20
-    fastest_picking_s: Positive = 0.11
-    min_sustain_beats: Positive = 0.75
-    most_notes_per_s: Annotated[int, Field(gt=0)] = 6
+    min_stroke: Positive = 2.5
+    max_below_usual: Positive = 20
+    timing_offset: Annotated[float, Field(ge=0)] = 0
+    fastest_picking: Positive = 0.11
+    min_sustain: Positive = 0.75
+    max_note_rate: Annotated[int, Field(gt=0)] = 6
     lane_hold: Positive = 2
-    lane_range_beats: Positive = 2.5
+    lane_range: Positive = 2.5
     grid_divisions: GridDivisions = (3, 4, 6, 8)
 
 
 class Level(Choices):
     """How hard an easier difficulty is.
 
-    Its strums are at least `min_gap_s` apart, or `min_change_gap_s` where the hand changes shape and a finger
+    Its strums are at least `min_gap` apart, or `min_change_gap` where the hand changes shape and a finger
     goes `min_move_lanes` or more. They use the first `lanes` lanes, and hold at most `most_notes` at once.
     """
 
-    min_gap_s: Annotated[float, Field(ge=0)]
-    min_change_gap_s: Annotated[float, Field(ge=0)]
+    min_gap: Annotated[float, Field(ge=0)]
+    min_change_gap: Annotated[float, Field(ge=0)]
     min_move_lanes: Annotated[int, Field(ge=1, le=4)] = 1
     lanes: Annotated[int, Field(ge=1, le=5)]
     most_notes: Annotated[int, Field(ge=1, le=5)]
@@ -223,9 +234,9 @@ class Level(Choices):
 class GuitarLevels(Choices):
     """The easier difficulties of a part played in chords."""
 
-    hard: Level = Level(min_gap_s=0.13, min_change_gap_s=0.3, lanes=5, most_notes=3)
-    medium: Level = Level(min_gap_s=0.4, min_change_gap_s=0.4, lanes=4, most_notes=3)
-    easy: Level = Level(min_gap_s=1.0, min_change_gap_s=1.0, lanes=3, most_notes=1)
+    hard: Level = Level(min_gap=0.13, min_change_gap=0.3, lanes=5, most_notes=3)
+    medium: Level = Level(min_gap=0.4, min_change_gap=0.4, lanes=4, most_notes=3)
+    easy: Level = Level(min_gap=1.0, min_change_gap=1.0, lanes=3, most_notes=1)
 
     @property
     def by_name(self) -> Mapping[str, Level]:
@@ -236,20 +247,20 @@ class GuitarLevels(Choices):
 class BassLevels(GuitarLevels):
     """The easier difficulties of a bass, which moves from note to note all the time and so keeps quick moves."""
 
-    hard: Level = Level(min_gap_s=0.13, min_change_gap_s=0.3, min_move_lanes=3, lanes=5, most_notes=2)
-    medium: Level = Level(min_gap_s=0.4, min_change_gap_s=0.4, lanes=4, most_notes=1)
-    easy: Level = Level(min_gap_s=1.5, min_change_gap_s=1.5, lanes=3, most_notes=1)
+    hard: Level = Level(min_gap=0.13, min_change_gap=0.3, min_move_lanes=3, lanes=5, most_notes=2)
+    medium: Level = Level(min_gap=0.4, min_change_gap=0.4, lanes=4, most_notes=1)
+    easy: Level = Level(min_gap=1.5, min_change_gap=1.5, lanes=3, most_notes=1)
 
 
 class DrumLevel(Choices):
     """How hard an easier difficulty of the drums is.
 
-    Hits are together or at least `min_gap_s` apart, and kicks at least `min_kick_gap_s`, unless they
+    Hits are together or at least `min_gap` apart, and kicks at least `min_kick_gap`, unless they
     drive the song. No more than `most_hands` are struck by hand at once.
     """
 
-    min_gap_s: Annotated[float, Field(ge=0)]
-    min_kick_gap_s: Annotated[float, Field(ge=0)]
+    min_gap: Annotated[float, Field(ge=0)]
+    min_kick_gap: Annotated[float, Field(ge=0)]
     most_hands: Annotated[int, Field(ge=1, le=2)]
 
 
@@ -260,9 +271,9 @@ class DrumLevels(Choices):
     """
 
     driven_by: Driver = Driver.CYMBALS
-    hard: DrumLevel = DrumLevel(min_gap_s=0.13, min_kick_gap_s=0.25, most_hands=2)
-    medium: DrumLevel = DrumLevel(min_gap_s=0.27, min_kick_gap_s=0.6, most_hands=2)
-    easy: DrumLevel = DrumLevel(min_gap_s=0.5, min_kick_gap_s=1.2, most_hands=1)
+    hard: DrumLevel = DrumLevel(min_gap=0.13, min_kick_gap=0.25, most_hands=2)
+    medium: DrumLevel = DrumLevel(min_gap=0.27, min_kick_gap=0.6, most_hands=2)
+    easy: DrumLevel = DrumLevel(min_gap=0.5, min_kick_gap=1.2, most_hands=1)
 
     @property
     def by_name(self) -> Mapping[str, DrumLevel]:
@@ -292,46 +303,46 @@ class EasierProfile(Choices):
 class VocalsProfile(Choices):
     """How vocals are charted.
 
-    A syllable is one note unless its pitch moves by `min_slide_semitones` and stays for `min_slide_s`;
+    A syllable is one note unless its pitch moves by `min_slide_distance` and stays for `min_slide_time`;
     lower either to follow the voice more closely. With `split_at_note_changes`, a word of one syllable is then
     split over its notes, as in fl-y; without it, the later notes are marked `+`.
     """
 
-    min_slide_s: Positive = 0.15
-    min_slide_semitones: Positive = 1.5
+    min_slide_time: Positive = 0.15
+    min_slide_distance: Positive = 1.5
     split_at_note_changes: bool = True
 
 
 class EnergyProfile(Choices):
     """Where players earn energy, and where the drummer can use it.
 
-    Each part gets a phrase about every `phrase_every_s`, by the song's `flow`, and at least `fewest`. Of those,
+    Each part gets a phrase about every `phrase_every`, by the song's `flow`, and at least `fewest`. Of those,
     `band_wide_share` are shared by guitar, bass and drums, and at least `fewest_band_wide`. A phrase is as long
-    as the music makes it, near `usual_beats` and from `shortest_beats` to `longest_beats`. It has `min_notes` or
-    more, or is one held note, and is `min_gap_beats` or more from that part's next. A part's first phrase comes
-    `runway_beats` or more after its first note. A kick and crash together
-    are a good start, by `crash_pull`, but never needed. The drummer gets a fill of `fill_beats` at most every
-    `fill_every_s`, once there is energy to use.
+    as the music makes it, near `usual_length` and from `shortest_length` to `longest_length`. It has `min_notes` or
+    more, or is one held note, and is `min_gap` or more from that part's next. A part's first phrase comes
+    `runway` or more after its first note. A kick and crash together
+    are a good start, by `crash_pull`, but never needed. The drummer gets a fill of `fill_length` at most every
+    `fill_every`, once there is energy to use.
     """
 
     flow: EnergyFlow = EnergyFlow.BALANCED
-    phrase_every_s: Mapping[EnergyFlow, Positive] = _PHRASE_EVERY_S
+    phrase_every: Mapping[EnergyFlow, Positive] = _PHRASE_EVERY_S
     fewest: Annotated[int, Field(ge=1)] = 4
     band_wide_share: Annotated[float, Field(ge=0, le=1)] = 0.25
     fewest_band_wide: Annotated[int, Field(ge=1)] = 1
-    usual_beats: Positive = 7
-    shortest_beats: Positive = 1
-    longest_beats: Positive = 16
+    usual_length: Positive = 7
+    shortest_length: Positive = 1
+    longest_length: Positive = 16
     min_notes: Annotated[int, Field(ge=1)] = 3
-    min_gap_beats: Annotated[float, Field(ge=0)] = 4
-    runway_beats: Annotated[float, Field(ge=0)] = 16
+    min_gap: Annotated[float, Field(ge=0)] = 4
+    runway: Annotated[float, Field(ge=0)] = 16
     crash_pull: Annotated[float, Field(ge=0)] = 0.5
-    fill_beats: Annotated[int, Field(gt=0)] = 4
-    fill_every_s: Positive = 15
+    fill_length: Annotated[int, Field(gt=0)] = 4
+    fill_every: Positive = 15
 
-    @field_validator("phrase_every_s")
+    @field_validator("phrase_every")
     @classmethod
-    def _fill_phrase_every_s(cls, chosen: Mapping[EnergyFlow, float]) -> Mapping[EnergyFlow, float]:
+    def _fill_phrase_every(cls, chosen: Mapping[EnergyFlow, float]) -> Mapping[EnergyFlow, float]:
         """Use the defaults for any flow not named."""
         return {**_PHRASE_EVERY_S, **chosen}
 
@@ -348,7 +359,7 @@ class Section(Choices):
     """A named section, when it starts, who has a solo in it, and any choices of its own."""
 
     name: Annotated[str, Field(pattern=r"^[a-z0-9_]+$")]
-    at_s: Annotated[float, Field(ge=0)]
+    at: Annotated[float, Field(ge=0)]
     guitar: SectionGuitar = SectionGuitar()
     solo: tuple[Soloist, ...] = ()
 
@@ -356,18 +367,18 @@ class Section(Choices):
 class SongProfile(Choices):
     """What is true of a whole song. Times are seconds into its audio, whatever project it is in.
 
-    Nothing is charted after `end_s`, such as a hidden track.
+    Nothing is charted after `end`, such as a hidden track.
     """
 
-    end_s: Positive | None = None
+    end: Positive | None = None
     sections: tuple[Section, ...] = ()
 
     def spans(self, names: Sequence[str]) -> list[tuple[float, float]]:
         """Return when each named section starts and ends."""
         if unknown := set(names) - {section.name for section in self.sections}:
             raise PipelineError(f"the profile has no section called {min(unknown)}")
-        ordered = sorted(self.sections, key=lambda section: section.at_s)
-        starts = [*(section.at_s for section in ordered), float("inf")]
+        ordered = sorted(self.sections, key=lambda section: section.at)
+        starts = [*(section.at for section in ordered), float("inf")]
         return [span for section, span in zip(ordered, pairwise(starts), strict=True) if section.name in names]
 
 

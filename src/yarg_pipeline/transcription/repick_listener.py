@@ -37,11 +37,11 @@ class RepickListener:
     _STILL_RINGING_S = 0.27
     _STRENGTH = 0.45
 
-    def __init__(self, stem: Path, *, min_attack_db: float, fastest_picking_s: float = 0.11) -> None:
+    def __init__(self, stem: Path, *, min_attack: float, fastest_picking: float = 0.11) -> None:
         """Measure a stem's pick strokes, to add those that climb enough. Peaks too close are one stroke."""
-        self._fastest_picking_s = fastest_picking_s
+        self._fastest_picking = fastest_picking
         self._attack_db = self._measure_attack_db(stem)
-        self._min_attack_db = min_attack_db
+        self._min_attack = min_attack
 
     def completed(self, strums: Sequence[Strum]) -> list[Strum]:
         """Return the strums with the missed strokes among them, each at the pitch already ringing."""
@@ -54,8 +54,8 @@ class RepickListener:
 
     def _stroke_times_s(self) -> Iterable[float]:
         """Return when the strong strokes fall."""
-        gap = int(self._fastest_picking_s * self._FRAMES_PER_S)
-        peaks, _ = find_peaks(self._attack_db, height=self._min_attack_db, distance=gap)
+        gap = int(self._fastest_picking * self._FRAMES_PER_S)
+        peaks, _ = find_peaks(self._attack_db, height=self._min_attack, distance=gap)
         peaks = peaks[np.diff(peaks, prepend=-gap) >= gap]
         return [float(peak) / self._FRAMES_PER_S for peak in peaks]
 

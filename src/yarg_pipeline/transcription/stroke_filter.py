@@ -27,9 +27,9 @@ class StrokeFilter:
     _EITHER_SIDE_FRAMES = 8
     _SILENCE_POWER = 1e-9
 
-    def __init__(self, stem: Path, *, min_stroke_db: float) -> None:
+    def __init__(self, stem: Path, *, min_stroke: float) -> None:
         """Measure a stem, to pass strums that climb by enough. At 0 all pass."""
-        self._min_stroke_db = min_stroke_db
+        self._min_stroke = min_stroke
         audio, rate = sf.read(stem, always_2d=True, dtype="float32")
         sound = audio.mean(1)
         self._body_db = self._climbs_db(sound, rate, self._BODY_HZ)
@@ -37,7 +37,7 @@ class StrokeFilter:
 
     def passed(self, strums: Sequence[Strum]) -> list[Strum]:
         """Return the strums that were struck. One that was not lets the same notes before it ring on."""
-        if not self._min_stroke_db:
+        if not self._min_stroke:
             return list(strums)
         struck: list[Strum] = []
         for strum in strums:
@@ -54,7 +54,7 @@ class StrokeFilter:
         body, pick = self._body_db[near], self._pick_db[near]
         if not len(body):
             return True
-        least = self._min_stroke_db
+        least = self._min_stroke
         return bool(body.max() >= least or pick.max() >= least * self._PICK_CLIMBS_FURTHER)
 
     def _climbs_db(self, sound: NDArray[np.float32], rate: int, band_hz: tuple[int, int]) -> NDArray[np.float64]:

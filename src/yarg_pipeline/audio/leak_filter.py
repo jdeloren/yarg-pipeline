@@ -19,12 +19,12 @@ class LeakFilter:
     _HIT_S = 0.07
     _SILENCE = 1e-7
 
-    def __init__(self, stem: Path, louder: Path, struck: Iterable[Onset], *, min_lead_db: float) -> None:
+    def __init__(self, stem: Path, louder: Path, struck: Iterable[Onset], *, min_lead: float) -> None:
         """Take a stem, the one that may leak into it, when that is struck, and how much louder it must then be."""
         self._audio, self._rate = self._read(stem)
         self._louder_audio, self._louder_rate = self._read(louder)
         self._struck_s = np.array([onset.time_s for onset in struck])
-        self._min_lead_db = min_lead_db
+        self._min_lead = min_lead
 
     def passed(self, onsets: Iterable[Onset]) -> list[Onset]:
         """Return the onsets that are hits of their own."""
@@ -36,8 +36,7 @@ class LeakFilter:
         causes = self._struck_s[(late_by_s >= -self._EARLY_S) & (late_by_s <= self._LATE_S)]
         level_db = self._peak_db(self._audio, self._rate, time_s)
         return any(
-            self._peak_db(self._louder_audio, self._louder_rate, cause) - level_db >= self._min_lead_db
-            for cause in causes
+            self._peak_db(self._louder_audio, self._louder_rate, cause) - level_db >= self._min_lead for cause in causes
         )
 
     def _peak_db(self, audio: NDArray[np.float32], rate: int, time_s: float) -> float:

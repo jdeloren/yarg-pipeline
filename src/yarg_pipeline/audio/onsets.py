@@ -41,7 +41,7 @@ def onset_envelope(path: Path) -> NDArray[np.float64]:
 
 
 def find_onsets(
-    path: Path, *, sensitivity: float = 0.25, min_gap_s: float = 0.06, keep_ripples: bool = False
+    path: Path, *, sensitivity: float = 0.25, min_gap: float = 0.06, keep_ripples: bool = False
 ) -> list[Onset]:
     """Return each hit in a single-instrument stem, in time order.
 
@@ -57,7 +57,7 @@ def find_onsets(
         envelope / loud,
         height=sensitivity,
         prominence=sensitivity * (_RIPPLE_SHARE if keep_ripples else _DISTINCT_SHARE),
-        distance=max(1, int(min_gap_s * ENVELOPE_RATE)),
+        distance=max(1, int(min_gap * ENVELOPE_RATE)),
     )
     return [
         Onset(peak / ENVELOPE_RATE, min(1.0, float(height)))

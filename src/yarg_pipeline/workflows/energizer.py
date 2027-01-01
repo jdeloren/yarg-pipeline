@@ -34,7 +34,7 @@ class Energizer:
         self._parts = [*played, sung] if sung else played
         tempo_map, song_start_s = self._project.tempo_map, self._project.song_start_s
         self._sections = {
-            round(tempo_map.beat_at(song_start_s + section.at_s)): section for section in profile.song.sections
+            round(tempo_map.beat_at(song_start_s + section.at)): section for section in profile.song.sections
         }
 
     def run(self) -> list[str]:

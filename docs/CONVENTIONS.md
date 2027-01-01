@@ -81,7 +81,8 @@ it **(checked: import-linter)**.
 ## Code
 
 - **Ruff** formats and lints at 120 columns; **mypy** is strict **(checked)**.
-- **Names say what a thing is**, with units where a number has one: `min_gap_s`, `length_beats`.
+- **Names say what a thing is.** A setting has no unit in its name: times are in seconds and
+  loudness in decibels, and a comment beside it says so where they are not.
 - **Every public function has a docstring** saying what it does **(checked)**. A step that needs a
   comment inside a function becomes a named function instead.
 - **At most 6 arguments, 4 positional; complexity 12 (checked). Commands may have more options.**

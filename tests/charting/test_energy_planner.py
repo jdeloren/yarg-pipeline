@@ -52,7 +52,7 @@ def test_band_phrases_are_the_same_or_apart_and_every_difficulty_can_earn_them(f
 def test_no_part_opens_with_energy():
     late = part(BASS, range(60, SONG_BEATS))
     parts = [part(GUITAR), late, part(DRUMS), singer()]
-    plan = EnergyPlanner(EnergyProfile(runway_beats=16), parts, STEADY).plan({})
+    plan = EnergyPlanner(EnergyProfile(runway=16), parts, STEADY).plan({})
     for played in parts:
         assert plan.phrases[played.track][0].start >= played.hardest[0] + 16
 

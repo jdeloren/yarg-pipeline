@@ -51,7 +51,7 @@ class Exporter:
             ]
             for file in writing:
                 file.result()
-        text = details_file.text(length_s=song.length_s, preview_at_s=song.preview_at_s)
+        text = details_file.text(length_s=song.length_s, preview_at=song.preview_at)
         (folder / DetailsFile.NAME).write_text(text, encoding="utf-8", newline="\n")
         if cover:
             shutil.copyfile(cover, folder / f"album{cover.suffix.lower()}")

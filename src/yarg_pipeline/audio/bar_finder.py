@@ -15,7 +15,7 @@ from yarg_pipeline.audio.tempo_finder import SteadyTempo
 class FirstBar:
     """When the first bar starts, and how much more the harmony changes there than on the next best beat."""
 
-    at_s: float
+    at: float
     lead: float
 
 

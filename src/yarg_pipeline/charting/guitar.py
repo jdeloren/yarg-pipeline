@@ -60,21 +60,21 @@ class Guitar:
         profile = self._profile
         notes = self._notes
         if self._rival:
-            notes = BleedFilter(self._stem, self._rival, min_lead_db=profile.min_lead_db).passed(notes)
+            notes = BleedFilter(self._stem, self._rival, min_lead=profile.min_lead).passed(notes)
         strums = self._strums(notes)
         if not strums:
             raise PipelineError("no guitar strums found")
-        feel = StrumFeel(profile.light_strums, profile.light_strum_db)
+        feel = StrumFeel(profile.light_strums, profile.light_strum_drop)
         weighed = tuple(StrumWeigher(self._stem).weighed(strums))
-        mapper = FretMapper(anchor_cost=profile.lane_hold, window_beats=profile.lane_range_beats)
+        mapper = FretMapper(anchor_cost=profile.lane_hold, window_beats=profile.lane_range)
         return GuitarPart(
             weighed,
-            profile.most_strums_per_s,
-            profile.min_sustain_beats,
+            profile.max_strum_rate,
+            profile.min_sustain,
             mapper,
             feel,
             self._paces,
-            QuickRuns(profile.min_change_s),
+            QuickRuns(profile.min_change),
         ).playable()
 
     def _strums(self, notes: Sequence[PlayedNote]) -> list[Strum]:
@@ -87,26 +87,24 @@ class Guitar:
         )
         heard = chords.labelled(self._heard(notes), notes)
         on_time = self._on_time(heard)
-        repicks = RepickListener(
-            self._stem, min_attack_db=profile.min_repick_db, fastest_picking_s=profile.fastest_picking_s
-        )
+        repicks = RepickListener(self._stem, min_attack=profile.min_repick, fastest_picking=profile.fastest_picking)
         return repicks.completed(on_time)
 
     def _on_time(self, strums: Sequence[Strum]) -> list[Strum]:
         """Return the strums when they were played: where the sound jumps, or a little before they were heard."""
         timed: list[Strum] = []
         for start_s, end_s, profile in self._passages:
-            late_s = profile.heard_late_s
-            within = [strum for strum in strums if start_s <= strum.start_s - late_s < end_s]
+            offset_s = profile.timing_offset
+            within = [strum for strum in strums if start_s <= strum.start_s - offset_s < end_s]
             if profile.attacks is Attacks.IGNORED:
-                timed += [replace(strum, start_s=max(0, strum.start_s - late_s)) for strum in within]
+                timed += [replace(strum, start_s=max(0, strum.start_s - offset_s)) for strum in within]
                 continue
             attacks = AttackListener(
                 self._stem,
-                min_attack_db=profile.min_attack_db,
+                min_attack=profile.min_attack,
                 hears_picks=profile.attacks is not Attacks.NEEDED,
             )
-            timed += attacks.completed(attacks.timed(within), profile.fastest_picking_s)
+            timed += attacks.completed(attacks.timed(within), profile.fastest_picking)
         return timed
 
     def _heard(self, notes: Sequence[PlayedNote]) -> list[Strum]:
@@ -115,14 +113,14 @@ class Guitar:
             strum
             for start_s, end_s, profile in self._passages
             for strum in self._struck(notes, profile)
-            if start_s <= strum.start_s - profile.heard_late_s < end_s
+            if start_s <= strum.start_s - profile.timing_offset < end_s
         ]
 
     @property
     def _paces(self) -> tuple[Passage, ...]:
         """The pace and the grid of each run of sections with the same choices."""
         return tuple(
-            Passage(start_s, end_s, profile.most_strums_per_s, Grid(profile.grid_divisions))
+            Passage(start_s, end_s, profile.max_strum_rate, Grid(profile.grid_divisions))
             for start_s, end_s, profile in self._passages
         )
 
@@ -130,20 +128,20 @@ class Guitar:
     def _passages(self) -> list[tuple[float, float, GuitarProfile]]:
         """When each run of sections with the same choices starts and ends, and those choices."""
         passages = [(float("-inf"), self._profile.for_attacks())]
-        for section in sorted(self._sections, key=lambda section: section.at_s):
+        for section in sorted(self._sections, key=lambda section: section.at):
             profile = self._profile.model_copy(update=section.guitar.model_dump(exclude_none=True)).for_attacks()
             if profile != passages[-1][1]:
-                passages.append((section.at_s, profile))
+                passages.append((section.at, profile))
         ends = [*(start_s for start_s, _ in passages[1:]), float("inf")]
         return [(start_s, end_s, profile) for (start_s, profile), end_s in zip(passages, ends, strict=True)]
 
     def _struck(self, notes: Sequence[PlayedNote], profile: GuitarProfile) -> list[Strum]:
         """Return the strums to chart when the whole song is heard with the same choices."""
-        listener = StrumListener(self._stem, together_s=profile.together_s, min_fifth_db=profile.min_fifth_db)
-        gate = QuietGate(self._stem, max_below_usual_db=profile.max_below_usual_db)
+        listener = StrumListener(self._stem, together=profile.together, min_fifth=profile.min_fifth)
+        gate = QuietGate(self._stem, max_below_usual=profile.max_below_usual)
         brushes = BrushFilter(
-            min_share=profile.min_brush_share, chord_share=profile.chord_share, same_stroke_s=profile.fastest_picking_s
+            min_share=profile.min_brush_share, chord_share=profile.chord_share, same_stroke_s=profile.fastest_picking
         )
         sure = [note for note in notes if note.strength >= profile.sensitivity]
-        strokes = StrokeFilter(self._stem, min_stroke_db=profile.min_stroke_db)
+        strokes = StrokeFilter(self._stem, min_stroke=profile.min_stroke)
         return strokes.passed(brushes.passed(gate.passed(listener.listen(sure)), notes))

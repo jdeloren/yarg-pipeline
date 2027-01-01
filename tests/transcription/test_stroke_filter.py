@@ -25,15 +25,15 @@ def strum(start_s, *pitches):
 
 def test_a_strum_that_was_not_struck_lets_the_one_before_it_ring_on(stem):
     heard = [strum(1, G3, B3), strum(2, G3), strum(3, G3)]
-    passed = StrokeFilter(stem, min_stroke_db=1).passed(heard)
+    passed = StrokeFilter(stem, min_stroke=1).passed(heard)
     assert [(each.start_s, each.end_s) for each in passed] == [(1, 2.5), (3, 3.5)]
 
 
 def test_other_notes_heard_in_the_ringing_do_not_lengthen_it(stem):
-    passed = StrokeFilter(stem, min_stroke_db=1).passed([strum(1, G3), strum(2, D4)])
+    passed = StrokeFilter(stem, min_stroke=1).passed([strum(1, G3), strum(2, D4)])
     assert [(each.start_s, each.end_s) for each in passed] == [(1, 1.5)]
 
 
 def test_at_zero_every_strum_passes(stem):
     heard = [strum(1, G3), strum(2, G3)]
-    assert StrokeFilter(stem, min_stroke_db=0).passed(heard) == heard
+    assert StrokeFilter(stem, min_stroke=0).passed(heard) == heard

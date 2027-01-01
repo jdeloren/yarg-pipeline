@@ -53,4 +53,10 @@ def test_quick_strokes_get_places_between_the_usual_ones():
     assert usual.for_attacks() == usual
     enough, quick = (usual.model_copy(update={"attacks": x}).for_attacks() for x in (Attacks.ENOUGH, Attacks.QUICK))
     assert (enough.grid_divisions, quick.grid_divisions) == ((3,), (3, 6))
-    assert enough.fastest_picking_s == quick.fastest_picking_s < usual.fastest_picking_s
+    assert enough.fastest_picking == quick.fastest_picking < usual.fastest_picking
+
+
+def test_a_misspelled_setting_is_refused_with_the_right_name(tmp_path):
+    (tmp_path / "old.toml").write_text("[bass]\nmin_stroke_db = 2", encoding="utf-8")
+    with pytest.raises(PipelineError, match=r"min_stroke_db is not a setting here; did you mean min_stroke\?"):
+        load_profile(tmp_path / "old.toml")

@@ -34,6 +34,7 @@ def check(folder: Annotated[Path, typer.Argument(help="A YARG song folder.")]) -
 
 @app.command()
 def details(
+    context: typer.Context,
     artist: Annotated[str, typer.Argument(help="Who recorded the song.")],
     title: Annotated[str, typer.Argument(help="Its name.")],
     out: Annotated[Path, typer.Argument(help="A new .toml file to fill in. The album's cover goes beside it.")],
@@ -43,7 +44,7 @@ def details(
     """Start a song's details, from the album it first came out on: in your own music, or else online."""
     if out.exists():
         raise PipelineError(f"{out} already exists")
-    settings = config.load()
+    settings = config.load(context.obj)
     library = MusicLibrary(settings.library.folders)
     for folder in library.missing:
         typer.echo(f"{folder} is not there, so it was not searched")
@@ -84,6 +85,7 @@ def export(
 
 @app.command()
 def con(
+    context: typer.Context,
     project: Annotated[Path, typer.Argument(help="The finished project.")],
     folder: Annotated[Path, typer.Argument(help="The folder to put the CON file in.")],
     *,
@@ -93,7 +95,7 @@ def con(
     replace: Annotated[bool, typer.Option(help="Write over the file if it is already there.")] = False,
 ) -> None:
     """Make a Rock Band CON file, which YARG loads too. Magma checks the chart by Rock Band's rules."""
-    programs = config.load().magma
+    programs = config.load(context.obj).magma
     if programs is None:
         raise PipelineError("say where Magma and Onyx are: add [magma] to yarg-pipeline.toml")
     maker = ConMaker(project, SongSheet(details).read(), load_profile(profile).song, programs)

@@ -35,10 +35,10 @@ class BassListener:
     _KEPT_S = 0.1
     _OCTAVE = 12
 
-    def __init__(self, stem: Path, *, min_stroke_db: float, fastest_picking_s: float) -> None:
+    def __init__(self, stem: Path, *, min_stroke: float, fastest_picking: float) -> None:
         """Read a stem. A stroke makes it this much louder, and of any closer than the fastest picking one counts."""
-        self._min_stroke_db = min_stroke_db
-        self._fastest_picking_s = fastest_picking_s
+        self._min_stroke = min_stroke
+        self._fastest_picking = fastest_picking
         audio, self._rate = sf.read(stem, always_2d=True, dtype="float32")
         self._audio: NDArray[np.float32] = audio.mean(1)
         self._times_s = np.arange(0, len(self._audio) / self._rate, 1 / self._FRAMES_PER_S)
@@ -50,7 +50,7 @@ class BassListener:
         upper_climbs_db = self._UPPER_BODY_SHARE * self._climb_db(self._energy(self._UPPER_BODY_HZ))
         climbs_db = np.maximum(self._climb_db(energy), upper_climbs_db)
         strokes_s = self._strokes_s(climbs_db)
-        upper_strokes_s = strokes_s[np.isin(strokes_s, self._times_s[upper_climbs_db >= self._min_stroke_db])]
+        upper_strokes_s = strokes_s[np.isin(strokes_s, self._times_s[upper_climbs_db >= self._min_stroke])]
         follower = PitchFollower(self._audio, self._rate)
         struck = [
             (note, held.start_s if index == 0 else note.start_s)
@@ -62,7 +62,7 @@ class BassListener:
             for note, settled_s in struck
             if note.start_s in upper_strokes_s or not follower.is_rumble_between(note.start_s, note.end_s)
         ]
-        loudest_db = max(climbs_db.max(initial=0), self._min_stroke_db)
+        loudest_db = max(climbs_db.max(initial=0), self._min_stroke)
         return [
             Strum(note.start_s, note.end_s, (note.pitch,), self._force(climbs_db, note.start_s, loudest_db))
             for note in self._joined(measured, strokes_s)
@@ -70,8 +70,8 @@ class BassListener:
 
     def _strokes_s(self, climbs_db: NDArray[np.float64]) -> NDArray[np.float64]:
         """Return when the stem gets louder all at once."""
-        gap = round(self._fastest_picking_s * self._FRAMES_PER_S)
-        peaks, _ = find_peaks(np.pad(climbs_db, 1), height=self._min_stroke_db, distance=gap)
+        gap = round(self._fastest_picking * self._FRAMES_PER_S)
+        peaks, _ = find_peaks(np.pad(climbs_db, 1), height=self._min_stroke, distance=gap)
         strokes_s: NDArray[np.float64] = self._times_s[peaks - 1]
         return strokes_s
 
@@ -80,11 +80,9 @@ class BassListener:
     ) -> list[HeldPitch]:
         """Return the notes in a held pitch: one from its start, and one from each later stroke."""
         after_s = strokes_s - held.start_s
-        near = strokes_s[(after_s > -self._STROKE_REACH_S) & (after_s < self._fastest_picking_s)]
+        near = strokes_s[(after_s > -self._STROKE_REACH_S) & (after_s < self._fastest_picking)]
         start_s = float(near[np.abs(near - held.start_s).argmin()]) if len(near) else held.start_s
-        again = strokes_s[
-            (strokes_s >= start_s + self._fastest_picking_s) & (strokes_s < held.end_s - self._SHORTEST_S)
-        ]
+        again = strokes_s[(strokes_s >= start_s + self._fastest_picking) & (strokes_s < held.end_s - self._SHORTEST_S)]
         starts_s = [start_s, *(float(time_s) for time_s in again if self._is_repeat(held, time_s, levels_db))]
         if len(starts_s) > 1 and not len(near) and self._is_tail(start_s, starts_s[1], levels_db):
             starts_s = starts_s[1:]

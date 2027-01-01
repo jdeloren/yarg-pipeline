@@ -75,7 +75,7 @@ class EnergyPlanner:
     def _wanted(self) -> int:
         """How many phrases each part should have."""
         length_s = self._tempo_map.time_at(self._song.end) - self._tempo_map.time_at(self._song.start)
-        return max(self._profile.fewest, round(length_s / self._profile.phrase_every_s[self._profile.flow]))
+        return max(self._profile.fewest, round(length_s / self._profile.phrase_every[self._profile.flow]))
 
     def _stretches(self, count: int) -> list[Span]:
         """Return the song cut into equal stretches."""
@@ -130,11 +130,11 @@ class EnergyPlanner:
 
     def _fits(self, track: str, span: Span) -> bool:
         """Return whether a part can have a phrase there beside everything already given."""
-        if span.start < self._parts[track].hardest[0] + self._profile.runway_beats:
+        if span.start < self._parts[track].hardest[0] + self._profile.runway:
             return False
         for other in self._taken[track]:
             first, second = sorted((span, other))
-            if span.overlaps(other, gap=self._profile.min_gap_beats):
+            if span.overlaps(other, gap=self._profile.min_gap):
                 return False
             if not self._parts[track].is_played(Span(first.end, second.start)):
                 return False
@@ -153,7 +153,7 @@ class EnergyPlanner:
         if drums is None or len(phrases) < self._PHRASES_TO_USE:
             return ()
         struck = set(drums.hardest)
-        spans = [Span(bar - self._profile.fill_beats, bar) for bar in self._bars if bar in struck]
+        spans = [Span(bar - self._profile.fill_length, bar) for bar in self._bars if bar in struck]
         ready_at = phrases[self._PHRASES_TO_USE - 1].end
         clear = [
             span
@@ -175,4 +175,4 @@ class EnergyPlanner:
     def _are_apart(self, one: Span, other: Span) -> bool:
         """Return whether two fills come far enough apart to be a choice each time."""
         first, second = (Span(*map(self._tempo_map.time_at, (span.start, span.end))) for span in sorted((one, other)))
-        return second.end - first.end >= self._profile.fill_every_s and second.start - first.end >= self._MIN_FILL_GAP_S
+        return second.end - first.end >= self._profile.fill_every and second.start - first.end >= self._MIN_FILL_GAP_S

@@ -34,7 +34,7 @@ class DrumReducer:
         }
         easier = {}
         for difficulty, level in self._levels.items():
-            thinner = DrumThinner(self._driver, level.min_gap_s, level.min_kick_gap_s, level.most_hands)
+            thinner = DrumThinner(self._driver, level.min_gap, level.min_kick_gap, level.most_hands)
             hits = thinner.thinned(hits, [tempo_map.time_at(hit.beat) for hit in hits], tom_beats=toms)
             easier[difficulty] = hits
         return easier

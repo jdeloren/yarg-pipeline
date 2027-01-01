@@ -15,18 +15,18 @@ class QuietGate:
     _LISTEN_S = 0.15
     _SILENCE_POWER = 1e-10
 
-    def __init__(self, stem: Path, *, max_below_usual_db: float) -> None:
+    def __init__(self, stem: Path, *, max_below_usual: float) -> None:
         """Read a stem, to leave out strums further than this below its usual one."""
         audio, self._rate = sf.read(stem, always_2d=True, dtype="float32")
         self._audio = audio.mean(1)
-        self._max_below_usual_db = max_below_usual_db
+        self._max_below_usual = max_below_usual
 
     def passed(self, strums: Sequence[Strum]) -> list[Strum]:
         """Return the strums loud enough to chart."""
         if not strums:
             return []
         levels_db = np.array([self._level_db(strum.start_s) for strum in strums])
-        quietest_db = np.median(levels_db) - self._max_below_usual_db
+        quietest_db = np.median(levels_db) - self._max_below_usual
         return [strum for strum, level_db in zip(strums, levels_db, strict=True) if level_db >= quietest_db]
 
     def _level_db(self, start_s: float) -> float:

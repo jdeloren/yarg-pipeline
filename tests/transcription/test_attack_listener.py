@@ -19,7 +19,7 @@ def listener(tmp_path):
         fading = (times >= start_s) * np.exp(-30 * since_s)
         sound += fading * sum(np.sin(2 * np.pi * hz * since_s) for hz in (150, 220, 500, 1200, 3000)) / 10
     sf.write(tmp_path / "g.wav", sound, RATE)
-    return AttackListener(tmp_path / "g.wav", min_attack_db=8)
+    return AttackListener(tmp_path / "g.wav", min_attack=8)
 
 
 def strum(start_s, strength=0.5, chord=None):

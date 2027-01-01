@@ -23,11 +23,11 @@ class RingingGate:
     _SWELL_FRAMES = 36
     _ATTACK_FRAMES = 4
 
-    def __init__(self, stem: Path, *, min_rise_db: float, hold_s: float) -> None:
-        """Measure a stem's loudness, to pass hits that rise enough and come `hold_s` after the last."""
+    def __init__(self, stem: Path, *, min_rise: float, hold: float) -> None:
+        """Measure a stem's loudness, to pass hits that rise enough and come `hold` after the last."""
         self._levels_db = self._measure_levels_db(stem)
-        self._min_rise_db = min_rise_db
-        self._hold_s = hold_s
+        self._min_rise = min_rise
+        self._hold = hold
 
     def passed(self, onsets: Iterable[Onset]) -> list[Onset]:
         """Return the onsets that are new hits, each moved to where its sound starts."""
@@ -37,9 +37,9 @@ class RingingGate:
             noticed = int(onset.time_s * self._FRAMES_PER_S)
             attack = self._attack_frame(noticed)
             start_s = attack / self._FRAMES_PER_S
-            if start_s < held_until_s or self._rise_db(attack, noticed) < self._min_rise_db:
+            if start_s < held_until_s or self._rise_db(attack, noticed) < self._min_rise:
                 continue
-            held_until_s = start_s + self._hold_s
+            held_until_s = start_s + self._hold
             kept.append(replace(onset, time_s=start_s))
         return kept
 

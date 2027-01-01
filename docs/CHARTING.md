@@ -57,12 +57,15 @@ exact time of each hit. Vocals never snap, as a voice does not follow the beat.
 
 ### The song itself
 
+No setting has its unit in its name. Times are in seconds and loudness in decibels; the few lengths
+in beats say so in `profiles/default.toml`.
+
 `[song]` holds facts, not taste. Times are seconds into the audio, not on the project's ruler.
 
 | Setting | What it does |
 | -- | -- |
-| `end_s` | Nothing is charted after this, such as a hidden track |
-| `sections` | The `name` of each section and when it starts, `at_s`. `project outline` writes them into the project |
+| `end` | Nothing is charted after this, such as a hidden track |
+| `sections` | The `name` of each section and when it starts, `at`. `project outline` writes them into the project |
 | `solo` | Who has a solo in a section: any of `"guitar"`, `"bass"` and `"drums"`. `chart energy` marks it |
 
 A section can have its own choices for `guitar`. They are for a passage that is recorded or played
@@ -113,28 +116,28 @@ Expert pro drums, from `audio split --from drums` and then `chart drums`.
 
 1. **Hits.** Each piece's stem is searched for hits at least as strong as its `sensitivity`, a share
    of that piece's loudest. `leave_out` skips a piece.
-2. **Ringing.** A piece with a `gates` entry must get `min_rise_db` louder than what already rings,
-   and wait `hold_s` after its last hit. The rest drop a much weaker second hit, no more than
-   `max_echo_share` as strong, that comes within `echo_s`.
-3. **Leaks.** A tom heard as the snare is struck, and at least `min_leak_db` quieter, is the snare.
-   A sound too low to be a tom is the kick.
+2. **Ringing.** A piece with a `gates` entry must get `min_rise` louder than what already rings, and
+   wait `hold` after its last hit. The rest drop a much weaker second hit, no more than
+   `max_echo_share` as strong, that comes within `echo`.
+3. **Leaks.** A tom heard as the snare is struck, and at least `min_leak` quieter, is the snare. A
+   sound too low to be a tom is the kick.
 4. **Snare and tom strokes that sound alike.** Splitting a kit can put a soft tom into the hi-hat's
    stem or the snare's. So those three stems are heard together, and each stroke is compared with
-   those within 5 seconds of it. It is charted if it is no more than `max_below_around_db` quieter,
-   and left out if not. One that rings at a pitch is a tom, and one that rattles is a snare. This
-   needs all three stems.
+   those within 5 seconds of it. It is charted if it is no more than `max_below_around` quieter, and
+   left out if not. One that rings at a pitch is a tom, and one that rattles is a snare. This needs
+   all three stems.
 5. **Tom lanes.** Toms are told apart by pitch, and each keeps one lane all song. Toms beyond the
    number of lanes share.
 6. **Kicks that are struck.** A kick played backwards, or a deep hum, is as low as a kick but has no
-   click. A kick whose click is more than `max_click_below_usual_db` weaker than usual, for how loud
+   click. A kick whose click is more than `max_click_below_usual` weaker than usual, for how loud
    the kick is, is left out.
 7. **Crashes with the kick.** A crash that seems to start just before a kick, and swells with it, is
    put on the kick. A second crash while the first still rings hardly gets louder. So if the ringing
-   dips as a kick lands and comes back by `min_crash_surge_db`, as loud as a new crash, it was
-   struck again.
+   dips as a kick lands and comes back by `min_crash_surge`, as loud as a new crash, it was struck
+   again.
 8. **Two hands.** Of things struck together, the kick and the two strongest others are kept, one to
    a lane.
-9. **Crowded cymbals.** Of cymbals closer than `fastest_cymbals_s`, the one struck with a drum is
+9. **Crowded cymbals.** Of cymbals closer than `fastest_cymbals`, the one struck with a drum is
    kept, or the strongest.
 
 ### If you hear this
@@ -143,19 +146,19 @@ Expert pro drums, from `audio split --from drums` and then `chart drums`.
 | -- | -- |
 | Hits missing on one piece | Lower its `sensitivity` |
 | Extra hits on one piece | Raise its `sensitivity` |
-| A ringing crash or tom charted again | Raise `min_rise_db` in its `gates` |
-| A crash missing while another rings | Lower `min_rise_db` in `gates.crash` |
-| A kick where only a low hum swells | Lower `max_click_below_usual_db` |
-| Soft kicks missing | Raise `max_click_below_usual_db`, or lower the kick's `sensitivity` |
-| The second of two quick crashes missing | Lower `min_crash_surge_db` |
-| An extra crash where only the kick is hit | Raise `min_crash_surge_db` |
-| Too many soft snare and tom notes | Lower `max_below_around_db` |
-| Soft snare and tom strokes missing | Raise `max_below_around_db` |
-| Snare hits also charted as toms | Lower `min_leak_db` |
-| Real toms missing where the snare is hit too | Raise `min_leak_db` |
+| A ringing crash or tom charted again | Raise `min_rise` in its `gates` |
+| A crash missing while another rings | Lower `min_rise` in `gates.crash` |
+| A kick where only a low hum swells | Lower `max_click_below_usual` |
+| Soft kicks missing | Raise `max_click_below_usual`, or lower the kick's `sensitivity` |
+| The second of two quick crashes missing | Lower `min_crash_surge` |
+| An extra crash where only the kick is hit | Raise `min_crash_surge` |
+| Too many soft snare and tom notes | Lower `max_below_around` |
+| Soft snare and tom strokes missing | Raise `max_below_around` |
+| Snare hits also charted as toms | Lower `min_leak` |
+| Real toms missing where the snare is hit too | Raise `min_leak` |
 | Toms pushing cymbals off the chart | Take the busy cymbal's lane out of `tom_lanes` |
 | Cymbals jumping between lanes | Give them one lane in `cymbal_lanes` |
-| Cymbals in awkward quick pairs | Raise `fastest_cymbals_s` |
+| Cymbals in awkward quick pairs | Raise `fastest_cymbals` |
 | Triplets charted as sixteenths, or the reverse | Set `grid_divisions` to what the song uses |
 
 ## Guitar
@@ -170,35 +173,34 @@ Expert guitar, from `audio notes` and then `chart guitar`.
   single notes.
 - **Higher on the neck is further right.** Chord changes and single notes go up the lanes when the
   pitch goes up.
-- **Every strum counts**, up to `most_strums_per_s`.
+- **Every strum counts**, up to `max_strum_rate`.
 - **Light strums are the song's feel**, `light_strums`. `full` charts every strum of a chord alike.
-  `two_notes` leaves the lowest note out of light ones, those at least `light_strum_db` softer than
-  usual.
+  `two_notes` leaves the lowest note out of light ones, those at least `light_strum_drop` softer
+  than usual.
 
 ### How it is heard
 
 01. **Notes.** The note detector lists notes, and those it is less sure of than `sensitivity` are
-    left out. It hears them `heard_late_s` late, which is taken off.
-02. **Leaks.** With `--rival <stem>`, a note must be `min_lead_db` louder in the guitar than in that
+    left out. It hears them `timing_offset` late, which is taken off.
+02. **Leaks.** With `--rival <stem>`, a note must be `min_lead` louder in the guitar than in that
     instrument.
-03. **Strums.** Notes within `together_s` are one strum. A fifth must sound by `min_fifth_db` to
-    make a power chord.
-04. **Which count.** Left out are strums over `max_below_usual_db` quieter than usual, those that do
-    not make the stem `min_stroke_db` louder, and brushes of the strings that start less than
+03. **Strums.** Notes within `together` are one strum. A fifth must sound by `min_fifth` to make a
+    power chord.
+04. **Which count.** Left out are strums over `max_below_usual` quieter than usual, those that do
+    not make the stem `min_stroke` louder, and brushes of the strings that start less than
     `min_brush_share` of the sound of a chord close by.
 05. **Chords.** A stretch is strummed chords if at least `chord_share` of it strikes several
     strings. Strums must differ by `chord_change_cost` to be a new chord, and stretches as alike as
     `chord_likeness` are the same one.
-06. **Missed strokes.** A pick stroke as sharp as `min_repick_db` adds a repeat the detector missed.
-    Strokes closer than `fastest_picking_s` are one.
-07. **Strokes.** Where a section counts `attacks`, the sound must jump by `min_attack_db` for a
-    stroke, and the strum is exactly there. A full band hides the strokes, so elsewhere they are
-    ignored.
-08. **Quick runs.** The hand cannot change chord within `min_change_s`. So in a run that quick the
+06. **Missed strokes.** A pick stroke as sharp as `min_repick` adds a repeat the detector missed.
+    Strokes closer than `fastest_picking` are one.
+07. **Strokes.** Where a section counts `attacks`, the sound must jump by `min_attack` for a stroke,
+    and the strum is exactly there. A full band hides the strokes, so elsewhere they are ignored.
+08. **Quick runs.** The hand cannot change chord within `min_change`. So in a run that quick the
     chord changes only on the beat, and the strum just before that is left out.
 09. **Lanes for single notes.** `lane_hold` decides between following each step and keeping a pitch
-    on its lane. `lane_range_beats` is how much music around a note sets its range.
-10. **Tails.** A note held for `min_sustain_beats` or more has one.
+    on its lane. `lane_range` is how much music around a note sets its range.
+10. **Tails.** A note held for `min_sustain` or more has one.
 
 ### Chart one section again
 
@@ -210,12 +212,12 @@ stays as it is in the project, including any you moved by hand. Run `chart easie
 | In the draft | Change |
 | -- | -- |
 | Strums missing | Lower `min_brush_share`, then `sensitivity` |
-| Repeated strums missing | Lower `min_repick_db` |
+| Repeated strums missing | Lower `min_repick` |
 | Strums you can't hear in a quiet section | Set `attacks = "needed"` for that section |
 | Quick strums missing where the guitar is alone | Set `attacks = "quick"` for that section |
 | Notes where the guitar is silent | Raise `sensitivity`, or use `--rival` for the instrument heard there |
-| Strums missing in heavy distortion | Set `min_stroke_db` to 0 |
-| Too fast to play | Lower `most_strums_per_s` |
+| Strums missing in heavy distortion | Set `min_stroke` to 0 |
+| Too fast to play | Lower `max_strum_rate` |
 | Chords changing too often | Raise `chord_change_cost` |
 | One chord in two shapes | Lower `chord_likeness` |
 | Two chords in one shape | Raise `chord_likeness` |
@@ -239,22 +241,23 @@ Expert bass, from `chart bass`. It needs only the stem.
 ### How it is heard
 
 1. **Pitch.** The stem's pitch is followed from start to end. Each new one is a note.
-2. **Repeats.** The same pitch again must make the body of the sound `min_stroke_db` louder and keep
+2. **Repeats.** The same pitch again must make the body of the sound `min_stroke` louder and keep
    sounding. Fading tails, hum and the squeak of a release do not count.
-3. **Which count.** Notes over `max_below_usual_db` quieter than usual are left out, as are the
-   weakest beyond `most_notes_per_s`. Those closer than `fastest_picking_s` are one.
-4. **Lanes and tails.** `lane_hold`, `lane_range_beats` and `min_sustain_beats` work as for guitar.
+3. **Which count.** Notes over `max_below_usual` quieter than usual are left out, as are the weakest
+   beyond `max_note_rate`. Those closer than `fastest_picking` are one.
+4. **Lanes and tails.** `lane_hold`, `lane_range` and `min_sustain` work as for guitar.
 
 ### If you hear this
 
 | In the draft | Change |
 | -- | -- |
-| A repeated note charted once | Lower `min_stroke_db` |
-| One long note charted twice | Raise `min_stroke_db` |
-| Two notes where one is played, very close together | Raise `fastest_picking_s` |
-| Quiet notes missing | Raise `max_below_usual_db` |
+| A repeated note charted once | Lower `min_stroke` |
+| One long note charted twice | Raise `min_stroke` |
+| Two notes where one is played, very close together | Raise `fastest_picking` |
+| Quiet notes missing | Raise `max_below_usual` |
+| Notes often land a little after the beat | Raise `timing_offset`: the bassist plays behind it |
 | A riff that looks different each time | Raise `lane_hold` |
-| A riff whose shape is lost on another chord | Lower `lane_range_beats` |
+| A riff whose shape is lost on another chord | Lower `lane_range` |
 
 If many notes are wrong, listen to the stem alone. A garbled one is best split again with another
 model.
@@ -264,8 +267,8 @@ model.
 Lead vocals, from `lyrics find`, `lyrics time` and then `chart vocals`.
 
 - **The words come from a file you can correct**, and each syllable is found in the recording.
-- **A syllable is one note** unless its pitch moves by `min_slide_semitones` and stays for
-  `min_slide_s`.
+- **A syllable is one note** unless its pitch moves by `min_slide_distance` and stays for
+  `min_slide_time`.
 - **A word whose note changes is split there.** With `split_at_note_changes`, "fly" on two notes is
   `fl-y`, and "small" is `sma-ll`. Without it, and within a longer word, later notes are marked `+`.
   "World" on three would be `wo-r-ld`.
@@ -290,7 +293,7 @@ Lead vocals, from `lyrics find`, `lyrics time` and then `chart vocals`.
 | In the draft | Change |
 | -- | -- |
 | A wrong word, one not sung, or one split badly | Correct the lyrics file, with a hyphen where it splits, and run `lyrics time` again |
-| A slide charted as one note | Lower `min_slide_semitones` or `min_slide_s` |
+| A slide charted as one note | Lower `min_slide_distance` or `min_slide_time` |
 | One held note charted as several | Raise them |
 | A phrase too long to sing in one breath | Split its line in the lyrics file |
 
@@ -331,8 +334,8 @@ and `easy` each have:
 
 | Setting | What it does |
 | -- | -- |
-| `min_gap_s` | The least time between two strums. Raise it for fewer |
-| `min_change_gap_s` | The same, where the hand changes shape |
+| `min_gap` | The least time between two strums. Raise it for fewer |
+| `min_change_gap` | The same, where the hand changes shape |
 | `min_move_lanes` | How many lanes a finger must go for that to count. Raise it to keep more quick moves |
 | `lanes` | How many lanes are used, from green |
 | `most_notes` | The most notes at once |
@@ -370,8 +373,8 @@ closer to each.
 
 | Setting | What it does |
 | -- | -- |
-| `min_gap_s` | The least time between two hits, unless they are together. Raise it for fewer |
-| `min_kick_gap_s` | The least time between two kicks. Raise it for fewer |
+| `min_gap` | The least time between two hits, unless they are together. Raise it for fewer |
+| `min_kick_gap` | The least time between two kicks. Raise it for fewer |
 | `most_hands` | The most struck by hand at once |
 
 ## Energy, solos and drum fills
@@ -419,18 +422,18 @@ note.
 | Setting | What it does |
 | -- | -- |
 | `flow` | How often energy comes: `"scarce"`, `"balanced"` or `"generous"`. `--flow` tries one without changing the profile |
-| `phrase_every_s` | About how often each part gets a phrase, for each flow |
+| `phrase_every` | About how often each part gets a phrase, for each flow |
 | `fewest` | The least phrases a part gets, however short the song. The list warns if there was no room |
 | `band_wide_share` | What share of a part's phrases is band-wide. The rest are its own |
 | `fewest_band_wide` | The least band-wide phrases in the song |
-| `usual_beats` | The length phrases lean towards. Vocals go by the sung phrase instead |
-| `shortest_beats`, `longest_beats` | The least and most a phrase lasts |
+| `usual_length` | The length phrases lean towards. Vocals go by the sung phrase instead |
+| `shortest_length`, `longest_length` | The least and most a phrase lasts |
 | `min_notes` | The least notes a phrase has on Expert. One note held for two beats or more is enough by itself |
-| `min_gap_beats` | The least between two phrases of a part |
-| `runway_beats` | The least a part plays before its first phrase. In five other charts the middle wait was about 20 beats |
+| `min_gap` | The least between two phrases of a part |
+| `runway` | The least a part plays before its first phrase. In five other charts the middle wait was about 20 beats |
 | `crash_pull` | How much a phrase likes to start on a kick and crash. `0` ignores them |
-| `fill_beats` | How long a drum fill lasts |
-| `fill_every_s` | The least time between two drum fills. Raise it for fewer |
+| `fill_length` | How long a drum fill lasts |
+| `fill_every` | The least time between two drum fills. Raise it for fewer |
 
 Two charts made by hand, "Stay" and "Liberi Fatali", have a phrase about every 30 to 37 seconds on
 each part, which is `"balanced"`.
@@ -442,12 +445,12 @@ bonus for a band-wide phrase comes on top.
 
 | You find | Try |
 | -- | -- |
-| Energy runs out for long stretches | `flow = "generous"`, or a lower `phrase_every_s` |
+| Energy runs out for long stretches | `flow = "generous"`, or a lower `phrase_every` |
 | Energy is always there | `flow = "scarce"` |
-| Phrases are too long, too short or too alike | `usual_beats`, `shortest_beats` and `longest_beats` |
+| Phrases are too long, too short or too alike | `usual_length`, `shortest_length` and `longest_length` |
 | Too many phrases start on a crash | Lower `crash_pull` |
-| The first phrase comes too soon, or too late | `runway_beats` |
+| The first phrase comes too soon, or too late | `runway` |
 | The band shares too much, or too little | `band_wide_share` |
-| Drum fills come too often | Raise `fill_every_s` |
+| Drum fills come too often | Raise `fill_every` |
 
 **Not done yet:** keys, and harmonies, which take their energy from the first harmony part.

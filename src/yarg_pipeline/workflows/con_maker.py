@@ -78,7 +78,7 @@ class ConMaker:
                 for name, sound in song.sounds(stems).items()
             }
             tracks = {name: file.result() for name, file in writing.items()}
-        return project.write(work, tracks, preview_at_s=song.preview_at_s, target=compiled)
+        return project.write(work, tracks, preview_at=song.preview_at, target=compiled)
 
     def _arrange(self, unpacked: Path, arranged: Path) -> Path:
         """Lay Magma's files out under the names a CON file has them by, and return the folder."""

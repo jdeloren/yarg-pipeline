@@ -128,7 +128,7 @@ def test_a_chart_is_retimed_from_a_folder_of_stems(monkeypatch, capsys, project_
 def test_nothing_is_charted_after_the_end_in_the_profile(monkeypatch, project_file, make_clicks, tmp_path):
     (tmp_path / "kit").mkdir()
     make_clicks("kit/kick.wav", [1, 2, 3], 4)
-    (tmp_path / "song.toml").write_text('[song]\nend_s = 2.5\nsections = [{ name = "intro", at_s = 0 }]\n')
+    (tmp_path / "song.toml").write_text('[song]\nend = 2.5\nsections = [{ name = "intro", at = 0 }]\n')
     out = tmp_path / "out.rpp"
     arguments = ("--stem", tmp_path / "kit/kick.wav", "--kit", tmp_path / "kit", "--profile", tmp_path / "song.toml")
     assert run(monkeypatch, "chart", "drums", project_file, out, *arguments) == 0
@@ -151,7 +151,7 @@ def test_a_section_can_be_heard_with_its_own_choices(monkeypatch, capsys, projec
     stem = make_clicks("guitar.wav", [1.0, 2.0, 3.0], 4)
     found = [{"start_s": s, "end_s": s + 0.1, "pitch": 48, "strength": x} for s, x in ((1, 0.9), (2, 0.2), (3, 0.2))]
     (tmp_path / "notes.json").write_text(json.dumps(found), encoding="utf-8")
-    sections = 'sections = [{ name = "a", at_s = 0 }, { name = "b", at_s = 2.5, guitar = { sensitivity = 0.1 } }]'
+    sections = 'sections = [{ name = "a", at = 0 }, { name = "b", at = 2.5, guitar = { sensitivity = 0.1 } }]'
     (tmp_path / "song.toml").write_text(f"[song]\n{sections}\n", encoding="utf-8")
     options = ("--stem", stem, "--notes", tmp_path / "notes.json", "--profile", tmp_path / "song.toml")
     assert run(monkeypatch, "chart", "guitar", project_file, tmp_path / "out.rpp", *options) == 0
@@ -205,6 +205,13 @@ def test_bass_is_drafted_from_its_stem(monkeypatch, capsys, project_file, make_c
     sf.write(tmp_path / "bass.wav", 0.3 * sound, 44100)
     assert run(monkeypatch, "chart", "bass", project_file, tmp_path / "b.rpp", "--stem", tmp_path / "bass.wav") == 0
     assert "2 notes written" in capsys.readouterr().out
+    (tmp_path / "late.toml").write_text("[bass]\ntiming_offset = 0.25", "utf-8")
+    early = ("--stem", tmp_path / "bass.wav", "--profile", tmp_path / "late.toml")
+    assert run(monkeypatch, "chart", "bass", project_file, tmp_path / "d.rpp", *early) == 0
+    usual, moved = (
+        ChartingProject(tmp_path / name).difficulty_notes("PART BASS", "expert") for name in ("b.rpp", "d.rpp")
+    )
+    assert [after.beat - before.beat for before, after in zip(usual, moved, strict=True)] == [-0.25, -0.25]
     silence = make_clicks("silence.wav", [], 4)
     assert run(monkeypatch, "chart", "bass", project_file, tmp_path / "c.rpp", "--stem", silence) == 1
     assert "no bass notes" in capsys.readouterr().err
@@ -287,11 +294,17 @@ def test_a_con_file_needs_to_know_where_magma_is(monkeypatch, capsys, project_fi
 
 def test_a_new_project_needs_a_template(monkeypatch, capsys, make_clicks, tmp_path):
     (tmp_path / "yarg-pipeline.toml").write_text(EXAMPLE.read_text("utf-8"), "utf-8")
-    monkeypatch.chdir(tmp_path)
     (tmp_path / "stems").mkdir()
     make_clicks("stems/drums.wav", [beat / 2 for beat in range(2, 50)], 30)
     make_clicks("stems/bass.wav", [beat * 2 for beat in range(1, 14)], 30)
-    arguments = ("project", "new", tmp_path / "new.rpp", tmp_path / "stems")
+    arguments = (
+        "--config",
+        tmp_path / "yarg-pipeline.toml",
+        "project",
+        "new",
+        tmp_path / "new.rpp",
+        tmp_path / "stems",
+    )
     assert run(monkeypatch, *arguments) == 1
     assert "add template to [reaper]" in capsys.readouterr().err
     (tmp_path / "template.rpp").write_text(PROJECT.replace("stick.wav", "C:/stick.wav"), "utf-8")

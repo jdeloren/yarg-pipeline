@@ -1,5 +1,6 @@
 """The bass of a song, heard from its stem."""
 
+from dataclasses import replace
 from pathlib import Path
 
 from yarg_pipeline.charting.fret_mapper import FretMapper
@@ -29,11 +30,10 @@ class Bass:
     def listen(self) -> GuitarPart:
         """Return a playable part, no faster than the profile allows."""
         profile = self._profile
-        listener = BassListener(
-            self._stem, min_stroke_db=profile.min_stroke_db, fastest_picking_s=profile.fastest_picking_s
-        )
-        played = QuietGate(self._stem, max_below_usual_db=profile.max_below_usual_db).passed(listener.listen())
+        listener = BassListener(self._stem, min_stroke=profile.min_stroke, fastest_picking=profile.fastest_picking)
+        played = QuietGate(self._stem, max_below_usual=profile.max_below_usual).passed(listener.listen())
         if not played:
             raise PipelineError("no bass notes found")
-        mapper = FretMapper(anchor_cost=profile.lane_hold, window_beats=profile.lane_range_beats)
-        return GuitarPart(tuple(played), profile.most_notes_per_s, profile.min_sustain_beats, mapper).playable()
+        on_time = tuple(replace(note, start_s=max(0, note.start_s - profile.timing_offset)) for note in played)
+        mapper = FretMapper(anchor_cost=profile.lane_hold, window_beats=profile.lane_range)
+        return GuitarPart(on_time, profile.max_note_rate, profile.min_sustain, mapper).playable()

@@ -19,18 +19,18 @@ class ClickGate:
     _BODY_LENGTH_S = 0.02
     _CLICK_LENGTH_S = 0.01
 
-    def __init__(self, stem: Path, *, max_below_usual_db: float) -> None:
+    def __init__(self, stem: Path, *, max_below_usual: float) -> None:
         """Take a kick stem, and how much weaker than usual a click may be for the loudness of its kick."""
         self._body = Loudness(stem, self._BODY_HZ)
         self._click = Loudness(stem, self._CLICK_HZ)
-        self._max_below_usual_db = max_below_usual_db
+        self._max_below_usual = max_below_usual
 
     def passed(self, onsets: Sequence[Onset]) -> list[Onset]:
         """Return the onsets that are struck."""
         clicks_db = [self._click_db(onset.time_s) for onset in onsets]
         if not clicks_db:
             return []
-        least_db = float(np.median(clicks_db)) - self._max_below_usual_db
+        least_db = float(np.median(clicks_db)) - self._max_below_usual
         return [onset for onset, click_db in zip(onsets, clicks_db, strict=True) if click_db >= least_db]
 
     def _click_db(self, time_s: float) -> float:

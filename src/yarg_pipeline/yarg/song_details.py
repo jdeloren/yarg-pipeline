@@ -61,7 +61,7 @@ class SongDetails(Settings):
     """What a song is, who made it, and who charted it.
 
     `cover` is a picture, its path taken from the folder of the file these are in. The song list plays the song
-    from `preview_at_s`, in seconds into its audio, or from its first chorus. `rating` says who it is
+    from `preview_at`, in seconds into its audio, or from its first chorus. `rating` says who it is
     suitable for, and `singer` picks who sings on stage in Rock Band.
     """
 
@@ -73,7 +73,7 @@ class SongDetails(Settings):
     track: Annotated[int, Field(ge=1)] | None = None
     charter: Text
     cover: Path | None = None
-    preview_at_s: Annotated[float, Field(ge=0)] | None = None
+    preview_at: Annotated[float, Field(ge=0)] | None = None
     rating: Rating | None = None
     singer: Literal["male", "female"] = "male"
     difficulty: Difficulty

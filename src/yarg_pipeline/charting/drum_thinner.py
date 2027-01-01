@@ -21,13 +21,13 @@ class DrumThinner:
 
     Crashes come first, then what is on the beat, then the rest. Within each, the snare comes first, then toms,
     cymbals and the kick, or the kick, toms and cymbals in a song the kick drives. So what comes last is the
-    first to go. Hits are together or at least `min_gap_s` apart, and no more than `most_hands` are struck by
-    hand at once. Kicks are at least `min_kick_gap_s` apart, unless they drive the song.
+    first to go. Hits are together or at least `min_gap` apart, and no more than `most_hands` are struck by
+    hand at once. Kicks are at least `min_kick_gap` apart, unless they drive the song.
     """
 
     driver: Driver
-    min_gap_s: float
-    min_kick_gap_s: float
+    min_gap: float
+    min_kick_gap: float
     most_hands: int
 
     _KICK: ClassVar[int] = 0
@@ -73,12 +73,12 @@ class DrumThinner:
         """Return whether a hit can be played with those already kept."""
         if lane == self._KICK:
             kicks = [other for other, lanes in kept.items() if self._KICK in lanes]
-            gap_s = self.min_gap_s if self.driver == Driver.KICK else self.min_kick_gap_s
+            gap_s = self.min_gap if self.driver == Driver.KICK else self.min_kick_gap
             if not self._is_clear(index, kicks, times_s, gap_s):
                 return False
         elif len(kept.get(index, set()) - {self._KICK}) >= self.most_hands:
             return False
-        return index in kept or self._is_clear(index, kept, times_s, self.min_gap_s)
+        return index in kept or self._is_clear(index, kept, times_s, self.min_gap)
 
     def _is_clear(self, index: int, others: Collection[int], times_s: Sequence[float], gap_s: float) -> bool:
         """Return whether a hit has enough time before and after it."""

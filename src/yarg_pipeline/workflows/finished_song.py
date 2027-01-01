@@ -52,13 +52,13 @@ class FinishedSong:
         return SongAudio(lead_in_s=self._project.song_start_s, length_s=self._project.length_s)
 
     @property
-    def preview_at_s(self) -> float:
+    def preview_at(self) -> float:
         """When the song list starts playing the song, in the chart's time."""
-        at_s = self.details.preview_at_s
-        if at_s is None:
-            choruses = [section.at_s for section in self._song.sections if section.name.startswith(self._CHORUS)]
-            at_s = min(choruses, default=0)
-        return self._project.song_start_s + at_s
+        at = self.details.preview_at
+        if at is None:
+            choruses = [section.at for section in self._song.sections if section.name.startswith(self._CHORUS)]
+            at = min(choruses, default=0)
+        return self._project.song_start_s + at
 
     def export_midi(self, target: Path) -> None:
         """Write the chart as a MIDI file."""

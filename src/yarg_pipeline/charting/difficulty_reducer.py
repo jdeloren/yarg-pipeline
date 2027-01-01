@@ -26,7 +26,7 @@ class DifficultyReducer:
         strums = ChartedStrum.of(notes, "expert")
         easier = {}
         for difficulty, level in self._levels.items():
-            chooser = StrumChooser(self._kept, level.min_gap_s, level.min_change_gap_s, level.min_move_lanes)
+            chooser = StrumChooser(self._kept, level.min_gap, level.min_change_gap, level.min_move_lanes)
             kept = chooser.chosen(strums, [tempo_map.time_at(strum.beat) for strum in strums])
             strums = [strums[index] for index in kept]
             easier[difficulty] = LaneSqueezer(level.lanes, level.most_notes).squeezed(strums)

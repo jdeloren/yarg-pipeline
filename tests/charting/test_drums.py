@@ -63,13 +63,13 @@ def test_a_kick_in_the_tom_stem_is_not_a_tom(tmp_path):
     assert len(Drums(kit, DrumProfile()).listen().hits) == 1
 
 
-@pytest.mark.parametrize(("max_below_around_db", "count"), [(7, 10), (0, 9)])
-def test_a_tom_in_the_hi_hat_stem_is_charted_like_the_others(tmp_path, max_below_around_db, count):
+@pytest.mark.parametrize(("max_below_around", "count"), [(7, 10), (0, 9)])
+def test_a_tom_in_the_hi_hat_stem_is_charted_like_the_others(tmp_path, max_below_around, count):
     times = [0.5 + place * 0.5 for place in range(10)]
     kit = {
         "toms": struck(tmp_path, "toms.wav", [(time_s, 220, 0.3) for time_s in times if time_s != 2.5], seconds=6),
         "snare": struck(tmp_path, "snare.wav", [(5.5, 230, 0.8)], seconds=6),
         "hi-hat": struck(tmp_path, "hi-hat.wav", [(2.5, 220, 0.3)], seconds=6),
     }
-    profile = DrumProfile(max_below_around_db=max_below_around_db, sensitivity={"hi-hat": 1}, leave_out=["crash"])
+    profile = DrumProfile(max_below_around=max_below_around, sensitivity={"hi-hat": 1}, leave_out=["crash"])
     assert sum(hit.is_tom for hit in Drums(kit, profile).listen().hits) == count
