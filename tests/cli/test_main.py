@@ -238,3 +238,8 @@ def test_easier_drums_have_a_command_of_their_own(monkeypatch, capsys, project_f
     empty.write_text(out.read_text("utf-8").replace(" 90 60 ", " 90 30 "), "utf-8")
     assert run(monkeypatch, "chart", "easier-drums", empty, tmp_path / "c.rpp") == 1
     assert "no Expert notes" in capsys.readouterr().err
+
+
+def test_energy_needs_every_difficulty(monkeypatch, capsys, project_file, tmp_path):
+    assert run(monkeypatch, "chart", "energy", project_file, tmp_path / "e.rpp", "--flow", "scarce") == 1
+    assert "finish every difficulty" in capsys.readouterr().err

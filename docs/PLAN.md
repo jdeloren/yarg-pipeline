@@ -45,8 +45,9 @@ preview. The YARG wiki lists Encore Vocal Preview and ProKeysPreview.
    F-scores are kick 0.73, snare 0.67, yellow 0.51, blue 0.11, green 0.07, before tom lanes were
    reworked. Guitar, bass and vocals work too.
 6. **Difficulty reductions.** Hard, Medium and Easy from Expert, by rules per instrument, with how
-   much to thin set by the profile. Comes before energy phrases. See below.
-7. **Energy phrases.** See below.
+   much to thin set by the profile. See below.
+7. **Energy phrases.** Done, with solos and drum fills. Planned for the whole song at once, and
+   described in [CHARTING.md](CHARTING.md).
 8. **Export.** Render stems to Ogg, write `song.ini`, assemble the folder and run `song check`.
 
 *Airbuster* is the first real target.
@@ -57,14 +58,7 @@ Drums are the first instrument, and are not complete until they have:
 
 - Expert notes good enough to need only light editing.
 - Hard, Medium and Easy.
-- **Energy phrases, a mix of shared and solo.** A shared phrase covers the same span on two or more
-  instruments, so the band can play it in unison. A solo phrase is on one instrument alone.
-
-Shared phrases cannot be settled from the drums alone. So phrases will be planned **for the song,
-not per instrument**: one plan, made from its sections, says where each phrase falls and which
-instruments share it. Drums can take theirs from the plan now, and each later instrument takes its
-own from the same plan. A phrase shared with an instrument that turns out to be resting there must
-move or become solo, so the plan is checked again as each instrument is added.
+- Energy phrases, a mix of band-wide and its own, and drum fills.
 
 ## Guitar
 
@@ -76,11 +70,9 @@ Built, and described in [CHARTING.md](CHARTING.md). Still to come:
 
 ## Difficulty reductions
 
-Built for guitar, bass and drums, and described in [CHARTING.md](CHARTING.md). Energy phrases come
-next, as they have to sit on notes that every difficulty keeps.
+Built for guitar, bass and drums, and described in [CHARTING.md](CHARTING.md).
 
 ## Charting profiles
 
 Every choice of taste comes from a profile ([ADR-0002](adr/0002-chart-profiles.md)), and every
-setting is explained in [CHARTING.md](CHARTING.md). To come with energy phrases: how many there are,
-and what share are in unison.
+setting is explained in [CHARTING.md](CHARTING.md).

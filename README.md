@@ -44,6 +44,7 @@ Run each as `uv run yarg-pipeline <command>`; add `--help` for its options.
 | `chart bass <project> <new project> --stem <bass stem>` | Drafts Expert bass into a copy of a project, as single notes |
 | `chart easier <project> <new project> --part "PART GUITAR"` | Makes Hard, Medium and Easy from a part's Expert notes; `--kept steady` or `rhythm` sets the feel |
 | `chart easier-drums <project> <new project>` | The same for drums; `--driven-by cymbals` or `kick` sets which stays longest |
+| `chart energy <project> <new project>` | Places energy, solos and drum fills for the whole song, and lists them; `--flow scarce`, `balanced` or `generous` sets how often |
 | `project add-stem <project> <new project> <stem> <name>` | Adds a stem to a copy of a project, on a muted track |
 | `project use-stems <project> <new project> <stems folder>` | Plays newly split stems in a copy of a project, in place of its old ones |
 | `song check <song folder>` | Finds missing difficulties, details and audio, or a chart longer than the song |

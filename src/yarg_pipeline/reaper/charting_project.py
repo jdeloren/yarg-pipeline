@@ -1,7 +1,7 @@
 """A REAPER project laid out for charting: stems, a count-in, a beat track and a part per instrument."""
 
 import re
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Container, Iterable, Mapping
 from functools import partial
 from pathlib import Path
 
@@ -52,6 +52,11 @@ class ChartingProject:
         if len({round(start, self._SAME_START_DECIMALS) for start in starts}) > 1:
             raise PipelineError("the audio stems do not all start at the same time")
         return starts[0]
+
+    @property
+    def parts(self) -> list[str]:
+        """The tracks that hold MIDI, such as each instrument's part."""
+        return self._project.midi_tracks
 
     def set_steady_tempo(self, bpm: float, *, first_beat_s: float) -> None:
         """Give the project one tempo, moving its stems and count-in onto the beat.
@@ -137,6 +142,10 @@ class ChartingProject:
         """Replace the notes of one difficulty of a part, leaving the rest of the part alone."""
         lowest = DIFFICULTY_BASE_PITCH[difficulty]
         self._project.add_notes(track, notes, instead_of=range(lowest, lowest + LANES_PER_DIFFICULTY))
+
+    def replace_markers(self, track: str, pitches: Container[int], markers: Iterable[Note]) -> None:
+        """Replace the notes of some pitches that mark a part, such as its energy, leaving the rest alone."""
+        self._project.add_notes(track, markers, instead_of=pitches)
 
     def outline(self, sections: Mapping[str, float], *, end_s: float | None = None) -> None:
         """Write where the song's sections start and where it ends, and cut its stems there.

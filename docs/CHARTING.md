@@ -28,7 +28,8 @@ ride = 0.7
 
 **A redraft replaces every note on that instrument's track**, in all four difficulties, including
 notes placed by hand. Other tracks are not touched. So settle the settings first, edit by hand
-after, and run `chart easier` last.
+after, then run `chart easier`, and [`chart energy`](#energy-solos-and-drum-fills) last. A redraft
+of a whole part also removes its energy.
 
 ## Rules for every instrument
 
@@ -62,6 +63,7 @@ exact time of each hit. Vocals never snap, as a voice does not follow the beat.
 | -- | -- |
 | `end_s` | Nothing is charted after this, such as a hidden track |
 | `sections` | The `name` of each section and when it starts, `at_s`. `project outline` writes them into the project |
+| `solo` | Who has a solo in a section: any of `"guitar"`, `"bass"` and `"drums"`. `chart energy` marks it |
 
 A section can have its own choices for `guitar`. They are for a passage that is recorded or played
 differently, not for changing the feel.
@@ -305,8 +307,8 @@ gets guitar's. Drums have rules of their own, [below](#easier-drums), and `chart
 | Medium | Green to blue | As Expert | About one a beat, at a medium tempo |
 | Easy | Green to yellow | One | About one every two beats, at a medium tempo |
 
-- **Each comes from the one above**, so a note in Easy is in every difficulty. Energy phrases will
-  need that.
+- **Each comes from the one above**, so a note in Easy is in every difficulty.
+  [Energy phrases](#energy-solos-and-drum-fills) need that.
 
 - **A shape always becomes the same easier shape**, and a change of chord still moves the hand the
   right way.
@@ -371,3 +373,77 @@ closer to each.
 | `min_gap_s` | The least time between two hits, unless they are together. Raise it for fewer |
 | `min_kick_gap_s` | The least time between two kicks. Raise it for fewer |
 | `most_hands` | The most struck by hand at once |
+
+## Energy, solos and drum fills
+
+Made by `chart energy`, for all the parts at once, when every difficulty is finished. It replaces
+any energy and drum fills already there, and solos if the profile names some. It lists every phrase,
+with its time in the project and whether it is **BAND-WIDE** or alone, and draws a map of the song:
+
+```
+PART GUITAR .......==......==....##....==
+PART DRUMS  ...==......==..f.....##......
+            each mark is a bar: # band-wide, = alone, s solo, f drum fill
+```
+
+There is no one right way to place energy. These are the rules we hold to, then the choices.
+
+### Rules
+
+- **Guitar, bass and drums have the very same phrase, or none at the same time.** Rock Band's tools
+  refuse phrases that nearly coincide.
+- **A band-wide phrase is on all three.** Vocals are never part of one, and may overlap anything.
+- **A phrase and a solo have a note in every difficulty**, and so does the space between two
+  phrases.
+- **A vocal phrase of energy is exactly one sung phrase.**
+- **Drum fills are where a drummer can use energy.** They come after the second phrase, clear of
+  energy and solos, and end on a downbeat that is struck.
+
+### How places are chosen
+
+1. The song is cut into equal stretches, as many as there should be phrases.
+2. The band-wide phrases go first, spread over the song.
+3. Each part gets a phrase in every stretch that has none, starting with the part that has fewest.
+4. Of the places with room, the best starts and ends where the part pauses. It also counts to start
+   on a bar line, a new section or a kick and crash, to be busy for that part, near the middle of
+   its stretch and of about the usual length. None of these is needed.
+
+**A phrase is a musical line, so there is no set length.** In "Stay" and "Liberi Fatali" phrases
+last from 1 to 15 beats, and nearly all start after a pause and end at one. One is a single held
+note.
+
+### Settings
+
+| Setting | What it does |
+| -- | -- |
+| `flow` | How often energy comes: `"scarce"`, `"balanced"` or `"generous"`. `--flow` tries one without changing the profile |
+| `phrase_every_s` | About how often each part gets a phrase, for each flow |
+| `fewest` | The least phrases a part gets, however short the song. The list warns if there was no room |
+| `band_wide_share` | What share of a part's phrases is band-wide. The rest are its own |
+| `fewest_band_wide` | The least band-wide phrases in the song |
+| `usual_beats` | The length phrases lean towards. Vocals go by the sung phrase instead |
+| `shortest_beats`, `longest_beats` | The least and most a phrase lasts |
+| `min_notes` | The least notes a phrase has on Expert. One note held for two beats or more is enough by itself |
+| `min_gap_beats` | The least between two phrases of a part |
+| `crash_pull` | How much a phrase likes to start on a kick and crash. `0` ignores them |
+| `fill_beats` | How long a drum fill lasts |
+| `fill_every_s` | The least time between two drum fills. Raise it for fewer |
+
+Two charts made by hand, "Stay" and "Liberi Fatali", have a phrase about every 30 to 37 seconds on
+each part, which is `"balanced"`.
+
+The share of the song a part has energy for counts two bars for each phrase, as Rock Band does. The
+bonus for a band-wide phrase comes on top.
+
+### If you find this
+
+| You find | Try |
+| -- | -- |
+| Energy runs out for long stretches | `flow = "generous"`, or a lower `phrase_every_s` |
+| Energy is always there | `flow = "scarce"` |
+| Phrases are too long, too short or too alike | `usual_beats`, `shortest_beats` and `longest_beats` |
+| Too many phrases start on a crash | Lower `crash_pull` |
+| The band shares too much, or too little | `band_wide_share` |
+| Drum fills come too often | Raise `fill_every_s` |
+
+**Not done yet:** keys, and harmonies, which take their energy from the first harmony part.

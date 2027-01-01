@@ -7,6 +7,8 @@
 # sections = [{ name = "intro", at_s = 0.1 }, { name = "verse_1", at_s = 10.5 }]
 # A section can have its own guitar sensitivity, min_brush_share and attacks:
 #   { name = "outro", at_s = 200, guitar = { attacks = "enough" } }
+# It can also be a solo:
+#   { name = "solo", at_s = 150, solo = ["guitar"] }
 
 [drums]
 grid_divisions = [3, 4, 6, 8]   # parts of a beat notes may snap to; [4] is plain sixteenths
@@ -145,3 +147,22 @@ most_hands = 1
 min_slide_s = 0.15              # a new pitch held this long within a syllable is a note of its own...
 min_slide_semitones = 1.5       # ...if it is at least this far from the last
 split_at_note_changes = true    # write a word whose note changes as fl-y; false marks its later notes +
+
+[energy]                        # placed last, for the whole song at once
+flow = "balanced"               # how often energy comes: "scarce", "balanced" or "generous"
+fewest = 4                      # the least phrases each part gets, however short the song
+band_wide_share = 0.25          # how many of a part's phrases guitar, bass and drums share; the rest are its own
+fewest_band_wide = 1            # the least they share
+usual_beats = 7                 # a phrase is as long as the music makes it, but near this if it can be
+shortest_beats = 1
+longest_beats = 16
+min_notes = 3                   # the least notes a phrase has on Expert, unless it is one held note
+min_gap_beats = 4               # the least between two phrases of a part
+crash_pull = 0.5                # how much a phrase likes to start on a kick and crash; 0 ignores them
+fill_beats = 4                  # how long a drum fill lasts
+fill_every_s = 15               # the least time between two drum fills
+
+[energy.phrase_every_s]         # about how often each part gets a phrase, for each flow
+scarce = 45
+balanced = 32
+generous = 20

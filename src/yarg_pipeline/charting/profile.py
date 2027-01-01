@@ -13,12 +13,14 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 
 from yarg_pipeline.charting.attacks import Attacks
 from yarg_pipeline.charting.drum_thinner import Driver
+from yarg_pipeline.charting.energy_flow import EnergyFlow
 from yarg_pipeline.charting.strum_chooser import KeptStrums
 from yarg_pipeline.charting.strum_feel import LightStrums
 from yarg_pipeline.errors import PipelineError
 
 KitPiece = Literal["kick", "snare", "toms", "hi-hat", "ride", "crash"]
 Cymbal = Literal["hi-hat", "ride", "crash"]
+Soloist = Literal["guitar", "bass", "drums"]
 Lane = Literal["yellow", "blue", "green"]
 Positive = Annotated[float, Field(gt=0)]
 Share = Annotated[float, Field(gt=0, le=1)]
@@ -31,6 +33,11 @@ _SENSITIVITY: Mapping[KitPiece, float] = {
     "hi-hat": 0.25,
     "ride": 0.35,
     "crash": 0.50,
+}
+_PHRASE_EVERY_S: Mapping[EnergyFlow, float] = {
+    EnergyFlow.SCARCE: 45,
+    EnergyFlow.BALANCED: 32,
+    EnergyFlow.GENEROUS: 20,
 }
 _CYMBAL_LANES: Mapping[Cymbal, Lane] = {"hi-hat": "yellow", "ride": "blue", "crash": "green"}
 
@@ -295,6 +302,38 @@ class VocalsProfile(Choices):
     split_at_note_changes: bool = True
 
 
+class EnergyProfile(Choices):
+    """Where players earn energy, and where the drummer can use it.
+
+    Each part gets a phrase about every `phrase_every_s`, by the song's `flow`, and at least `fewest`. Of those,
+    `band_wide_share` are shared by guitar, bass and drums, and at least `fewest_band_wide`. A phrase is as long
+    as the music makes it, near `usual_beats` and from `shortest_beats` to `longest_beats`. It has `min_notes` or
+    more, or is one held note, and is `min_gap_beats` or more from that part's next. A kick and crash together
+    are a good start, by `crash_pull`, but never needed. The drummer gets a fill of `fill_beats` at most every
+    `fill_every_s`, once there is energy to use.
+    """
+
+    flow: EnergyFlow = EnergyFlow.BALANCED
+    phrase_every_s: Mapping[EnergyFlow, Positive] = _PHRASE_EVERY_S
+    fewest: Annotated[int, Field(ge=1)] = 4
+    band_wide_share: Annotated[float, Field(ge=0, le=1)] = 0.25
+    fewest_band_wide: Annotated[int, Field(ge=1)] = 1
+    usual_beats: Positive = 7
+    shortest_beats: Positive = 1
+    longest_beats: Positive = 16
+    min_notes: Annotated[int, Field(ge=1)] = 3
+    min_gap_beats: Annotated[float, Field(ge=0)] = 4
+    crash_pull: Annotated[float, Field(ge=0)] = 0.5
+    fill_beats: Annotated[int, Field(gt=0)] = 4
+    fill_every_s: Positive = 15
+
+    @field_validator("phrase_every_s")
+    @classmethod
+    def _fill_phrase_every_s(cls, chosen: Mapping[EnergyFlow, float]) -> Mapping[EnergyFlow, float]:
+        """Use the defaults for any flow not named."""
+        return {**_PHRASE_EVERY_S, **chosen}
+
+
 class SectionGuitar(Choices):
     """What a section's guitar does differently from the rest of the song; see `GuitarProfile`."""
 
@@ -304,11 +343,12 @@ class SectionGuitar(Choices):
 
 
 class Section(Choices):
-    """A named section, when it starts, and any choices of its own."""
+    """A named section, when it starts, who has a solo in it, and any choices of its own."""
 
     name: Annotated[str, Field(pattern=r"^[a-z0-9_]+$")]
     at_s: Annotated[float, Field(ge=0)]
     guitar: SectionGuitar = SectionGuitar()
+    solo: tuple[Soloist, ...] = ()
 
 
 class SongProfile(Choices):
@@ -338,6 +378,7 @@ class ChartProfile(Choices):
     bass: BassProfile = BassProfile()
     easier: EasierProfile = EasierProfile()
     vocals: VocalsProfile = VocalsProfile()
+    energy: EnergyProfile = EnergyProfile()
 
 
 def load_profile(path: Path | None) -> ChartProfile:

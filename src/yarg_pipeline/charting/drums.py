@@ -29,7 +29,7 @@ class Drums:
 
     track = "PART DRUMS"
 
-    _LANE_BY_COLOR: ClassVar[Mapping[str, int]] = {"yellow": YELLOW, "blue": BLUE, "green": GREEN}
+    LANE_BY_COLOR: ClassVar[Mapping[str, int]] = {"yellow": YELLOW, "blue": BLUE, "green": GREEN}
     _TOMS: ClassVar[KitPiece] = "toms"
     _STRUCK: ClassVar[tuple[KitPiece, ...]] = ("snare", "toms")
     # Quieter than -50 dB, a piece is only leakage from the others.
@@ -106,7 +106,7 @@ class Drums:
     def _piece_lanes(self) -> dict[str, int]:
         """The lane of each kit piece that keeps to one."""
         cymbals: dict[str, int] = {
-            cymbal: self._LANE_BY_COLOR[color] for cymbal, color in self._profile.cymbal_lanes.items()
+            cymbal: self.LANE_BY_COLOR[color] for cymbal, color in self._profile.cymbal_lanes.items()
         }
         return {"kick": KICK, **cymbals}
 
@@ -131,7 +131,7 @@ class Drums:
             heard = [*stems.values(), self._kit["hi-hat"]]
             strokes = StrokeEvener(heard, max_below_db=self._profile.max_below_around_db).evened(strokes)
         toms = [(stroke, stroke.pitch_hz) for stroke in strokes if stroke.pitch_hz is not None]
-        lanes = TomLanes([self._LANE_BY_COLOR[color] for color in self._profile.tom_lanes])
+        lanes = TomLanes([self.LANE_BY_COLOR[color] for color in self._profile.tom_lanes])
         tom_hits = [
             DrumHit(stroke.time_s, lane, True, stroke.strength)
             for (stroke, _), lane in zip(toms, lanes.for_pitches([pitch for _, pitch in toms]), strict=True)
