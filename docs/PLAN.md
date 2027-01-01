@@ -42,8 +42,8 @@ preview. The YARG wiki lists Encore Vocal Preview and ProKeysPreview.
    and mapping songs that drift, such as *Stay*.
 5. **Draft notes.** Expert drums work through `audio split --from drums` and `chart drums`. Scored
    against the hand-made *Stay* chart (50 ms tolerance, after removing a constant 120 ms offset)
-   F-scores are kick 0.73, snare 0.67, yellow 0.51, blue 0.11, green 0.07, so cymbal and tom lanes
-   need work. Bass and guitar come next and need a step mapping pitches to frets.
+   F-scores are kick 0.73, snare 0.67, yellow 0.51, blue 0.11, green 0.07, before tom lanes were
+   reworked. Guitar, bass and vocals work too.
 6. **Difficulty reductions.** Hard, Medium and Easy from Expert, by rules per instrument, with how
    much to thin set by the profile. Comes before energy phrases. See below.
 7. **Energy phrases.** See below.
@@ -68,32 +68,20 @@ move or become solo, so the plan is checked again as each instrument is added.
 
 ## Guitar
 
-Next after drums. Decided so far:
+Built, and described in [CHARTING.md](CHARTING.md). Still to come:
 
-- **Guitar is the feature throughout, for now.** Strings are not charted anywhere yet.
-- **Later, a switch for the featured instrument.** In some sections another instrument, such as the
-  strings, leads the mix and the guitar part should follow it. Off by default; set per section.
-- **Chords mirror what is played.** On acoustic guitar the charted shape follows the chord being
-  fretted. Power chords on electric should do the same. Where that is a pain to play, keep the
-  chords and every strum, and move the hand less: do not drop to single notes. How pitches and
-  chords become lanes will change as it is tried, so the mapping is a profile choice.
-- **Feel belongs to the whole song, not a section.** Where a recording can be charted more than one
-  way, the choice is a setting for the song. Draft each and play them. The first is `light_strums`.
+- **A switch for the featured instrument.** Guitar is the feature throughout for now, and strings
+  are not charted. In some sections another instrument, such as the strings, leads the mix and the
+  guitar part should follow it. Off by default; set per section.
 
 ## Difficulty reductions
 
-For guitar, decided so far:
-
-- **Easy** uses green, red and yellow only. **Medium** adds blue, never orange. **Hard** uses all
-  five.
-- **Hard** keeps most notes. Steady rhythmic runs stay, as they are easy to play. It may gloss over
-  hammer-ons, pull-offs and other details, and simplify chord changes that are hard to reach.
-- **Which notes Medium and Easy drop** is a matter of feel, still to be worked out and tried.
-
-Energy phrases come after this, as they have to sit on notes that every difficulty keeps.
+Built for guitar, and described in [CHARTING.md](CHARTING.md). Bass needs spacing of its own and
+drums rules of their own. Energy phrases come after this, as they have to sit on notes that every
+difficulty keeps.
 
 ## Charting profiles
 
-Every choice of taste comes from a profile ([ADR-0002](adr/0002-chart-profiles.md)). Built so far
-for drums: sensitivity per kit piece, cymbal lanes and the grid. To come with their features: how
-hard each difficulty thins, and how many phrases there are and what share are in unison.
+Every choice of taste comes from a profile ([ADR-0002](adr/0002-chart-profiles.md)), and every
+setting is explained in [CHARTING.md](CHARTING.md). To come with energy phrases: how many there are,
+and what share are in unison.

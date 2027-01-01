@@ -19,6 +19,7 @@ class MidiSource:
 
     _TEXT_EVENT: ClassVar[re.Pattern[str]] = re.compile(r"\s*<X (\d+) (.*)")
     _ANY_EVENT: ClassVar[re.Pattern[str]] = re.compile(r"(\s*(?:<[Xx]|[Ee]m?)) (\d+)( .*)")
+    _STATUS_LENGTH: ClassVar[int] = 2
     _SHORT_EVENT: ClassVar[re.Pattern[str]] = re.compile(r"\s*[Ee]m? (\d+) (.*)")
 
     @classmethod
@@ -35,6 +36,32 @@ class MidiSource:
             if is_start and int(content[1], 16) in pitches and tick / TICKS_PER_BEAT not in beats[-1:]:
                 beats.append(tick / TICKS_PER_BEAT)
         return beats
+
+    @classmethod
+    def notes(cls, lines: Sequence[str]) -> list[Note]:
+        """Return a block's notes, in the order they end."""
+        notes: list[Note] = []
+        sounding: dict[int, tuple[int, int]] = {}
+        tick = 0
+        for line in lines:
+            if not (match := cls._ANY_EVENT.match(line)):
+                continue
+            tick += int(match[2])
+            kind, *values = match[3].split()
+            if kind[0] not in "89" or len(kind) != cls._STATUS_LENGTH:
+                continue
+            pitch, velocity = (int(value, 16) for value in values[:2])
+            if pitch in sounding:
+                start, loudness = sounding.pop(pitch)
+                notes.append(Note(start / TICKS_PER_BEAT, pitch, (tick - start) / TICKS_PER_BEAT, loudness))
+            if kind[0] == "9" and velocity:
+                sounding[pitch] = (tick, velocity)
+        return notes
+
+    @classmethod
+    def last_beat(cls, lines: Sequence[str]) -> float:
+        """Return the beat on which a block's last event falls."""
+        return sum(int(match[2]) for match in map(cls._ANY_EVENT.match, lines) if match) / TICKS_PER_BEAT
 
     @classmethod
     def moved(cls, lines: Sequence[str], move: Callable[[float], float]) -> list[str]:

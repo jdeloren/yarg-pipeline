@@ -10,12 +10,13 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
+from yarg_pipeline.charting.strum_chooser import KeptStrums
 from yarg_pipeline.charting.strum_feel import LightStrums
 from yarg_pipeline.errors import PipelineError
 
 KitPiece = Literal["kick", "snare", "toms", "hi-hat", "ride", "crash"]
 Cymbal = Literal["hi-hat", "ride", "crash"]
-CymbalLane = Literal["yellow", "blue", "green"]
+Lane = Literal["yellow", "blue", "green"]
 Positive = Annotated[float, Field(gt=0)]
 Share = Annotated[float, Field(gt=0, le=1)]
 GridDivisions = Annotated[tuple[Annotated[int, Field(gt=0)], ...], Field(min_length=1)]
@@ -28,7 +29,7 @@ _SENSITIVITY: Mapping[KitPiece, float] = {
     "ride": 0.35,
     "crash": 0.50,
 }
-_CYMBAL_LANES: Mapping[Cymbal, CymbalLane] = {"hi-hat": "yellow", "ride": "blue", "crash": "green"}
+_CYMBAL_LANES: Mapping[Cymbal, Lane] = {"hi-hat": "yellow", "ride": "blue", "crash": "green"}
 
 
 class Choices(BaseModel):
@@ -47,7 +48,10 @@ class Gate(Choices):
     hold_s: Annotated[float, Field(ge=0)]
 
 
-_GATES: Mapping[KitPiece, Gate] = {"crash": Gate(min_rise_db=8, hold_s=0.25)}
+_GATES: Mapping[KitPiece, Gate] = {
+    "crash": Gate(min_rise_db=8, hold_s=0.25),
+    "toms": Gate(min_rise_db=10, hold_s=0.1),
+}
 
 
 class DrumProfile(Choices):
@@ -56,16 +60,28 @@ class DrumProfile(Choices):
     `sensitivity` is how strong a hit must be to be charted, as a share of that piece's loudest: lower
     charts more notes. Pieces in `leave_out` are not charted at all. `gates` are for pieces that ring;
     the rest have none. `grid_divisions` are the parts of a beat notes may snap to.
+    `tom_lanes` are for the toms, from the lowest up; leave out a lane that busy cymbals need.
     A hit within `echo_s` of one on the same piece, and no more than `max_echo_share` as strong, is its echo.
+    A tom heard as the snare is struck, and at least `min_leak_db` quieter, is the snare heard through.
+    A snare or tom is charted if it is at most `max_below_around_db` quieter than those around it, and left
+    out if not; higher charts more soft strokes, and 0 charts what each stem has.
+    A kick whose click is more than `max_click_below_usual_db` weaker than usual, for how loud it is, only
+    swells and is left out; 0 keeps them all. A crash still ringing that dips as a kick lands, then comes back
+    by `min_crash_surge_db`, is struck again; 0 never looks for one.
     Of cymbals closer than `fastest_cymbals_s`, one is charted: the one struck with a drum, or the stronger.
     """
 
     leave_out: frozenset[KitPiece] = frozenset()
     sensitivity: Mapping[KitPiece, Share] = {}
     gates: Mapping[KitPiece, Gate] = {}
-    cymbal_lanes: Mapping[Cymbal, CymbalLane] = {}
+    cymbal_lanes: Mapping[Cymbal, Lane] = {}
+    tom_lanes: Annotated[tuple[Lane, ...], Field(min_length=1)] = ("green", "blue", "yellow")
     echo_s: Annotated[float, Field(ge=0)] = 0.12
     max_echo_share: Annotated[float, Field(ge=0, le=1)] = 0.5
+    min_leak_db: Annotated[float, Field(ge=0)] = 8
+    max_below_around_db: Annotated[float, Field(ge=0)] = 7
+    max_click_below_usual_db: Annotated[float, Field(ge=0)] = 14
+    min_crash_surge_db: Annotated[float, Field(ge=0)] = 2.5
     fastest_cymbals_s: Annotated[float, Field(ge=0)] = 0
     grid_divisions: GridDivisions = (3, 4, 6, 8)
 
@@ -83,7 +99,7 @@ class DrumProfile(Choices):
 
     @field_validator("cymbal_lanes")
     @classmethod
-    def _fill_cymbal_lanes(cls, chosen: Mapping[Cymbal, CymbalLane]) -> Mapping[Cymbal, CymbalLane]:
+    def _fill_cymbal_lanes(cls, chosen: Mapping[Cymbal, Lane]) -> Mapping[Cymbal, Lane]:
         """Add the default for each cymbal not chosen."""
         return {**_CYMBAL_LANES, **chosen}
 
@@ -152,6 +168,37 @@ class BassProfile(Choices):
     grid_divisions: GridDivisions = (3, 4, 6, 8)
 
 
+class Level(Choices):
+    """How hard an easier difficulty is.
+
+    Its strums are at least `min_gap_s` apart, or `min_change_gap_s` where the hand changes shape. They use the
+    first `lanes` lanes, and hold at most `most_notes` at once.
+    """
+
+    min_gap_s: Annotated[float, Field(ge=0)]
+    min_change_gap_s: Annotated[float, Field(ge=0)]
+    lanes: Annotated[int, Field(ge=1, le=5)]
+    most_notes: Annotated[int, Field(ge=1, le=5)]
+
+
+class EasierProfile(Choices):
+    """How Hard, Medium and Easy are made from Expert.
+
+    `kept` sets the feel of the whole song: `steady` keeps the strums on the beat, `rhythm` keeps those that
+    start a phrase or a new chord, or ring on.
+    """
+
+    kept: KeptStrums = KeptStrums.STEADY
+    hard: Level = Level(min_gap_s=0.13, min_change_gap_s=0.3, lanes=5, most_notes=3)
+    medium: Level = Level(min_gap_s=0.4, min_change_gap_s=0.4, lanes=4, most_notes=3)
+    easy: Level = Level(min_gap_s=1.0, min_change_gap_s=1.0, lanes=3, most_notes=1)
+
+    @property
+    def levels(self) -> Mapping[str, Level]:
+        """Each difficulty by name, hardest first."""
+        return {"hard": self.hard, "medium": self.medium, "easy": self.easy}
+
+
 class VocalsProfile(Choices):
     """How vocals are charted.
 
@@ -195,6 +242,7 @@ class ChartProfile(Choices):
     drums: DrumProfile = DrumProfile()
     guitar: GuitarProfile = GuitarProfile()
     bass: BassProfile = BassProfile()
+    easier: EasierProfile = EasierProfile()
     vocals: VocalsProfile = VocalsProfile()
 
 

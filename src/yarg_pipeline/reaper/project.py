@@ -132,6 +132,19 @@ class Project:
         )
         self._set_midi_length(track, length_s)
 
+    def notes(self, track: str) -> list[Note]:
+        """Return a track's notes."""
+        return MidiSource.notes(self._lines[slice(*self._midi_span(track))])
+
+    def add_notes(self, track: str, notes: Iterable[Note], *, instead_of: Container[int]) -> None:
+        """Add notes to a track in place of those of some pitches, keeping everything else on it."""
+        start, end = self._midi_span(track)
+        lines = self._lines[start:end]
+        kept = [note for note in MidiSource.notes(lines) if note.pitch not in instead_of]
+        self._lines[start:end] = MidiSource.parse(lines).lines_with(
+            [*kept, *notes], end_beat=MidiSource.last_beat(lines), keep_text_before_beat=float("inf")
+        )
+
     def replace_texts(
         self, track: str, texts: Iterable[tuple[float, str]], *, length_s: float, keep: Container[str]
     ) -> None:

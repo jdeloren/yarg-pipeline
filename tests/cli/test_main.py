@@ -12,6 +12,7 @@ from tests.conftest import PROJECT
 from yarg_pipeline.cli import main as cli
 from yarg_pipeline.lyrics.lyric_aligner import LyricAligner, SungSyllable
 from yarg_pipeline.lyrics.lyric_site import LyricSite
+from yarg_pipeline.reaper.charting_project import ChartingProject
 from yarg_pipeline.reaper.project import Project
 from yarg_pipeline.separation.uvr import Uvr
 
@@ -208,3 +209,13 @@ def test_a_folder_of_stems_is_played_in_a_copy(monkeypatch, capsys, project_file
     assert run(monkeypatch, "project", "use-stems", project_file, tmp_path / "b.rpp", tmp_path / "stems") == 0
     assert "drums now play" in capsys.readouterr().out
     assert str(tmp_path / "stems" / "drums.wav") in (tmp_path / "b.rpp").read_text("utf-8")
+
+
+def test_easier_difficulties_are_made_from_expert(monkeypatch, capsys, project_file, tmp_path):
+    out = tmp_path / "easier.rpp"
+    assert run(monkeypatch, "chart", "easier", project_file, out, "--part", "PART DRUMS", "--kept", "rhythm") == 0
+    assert "1 hard, 1 medium, 1 easy" in capsys.readouterr().out
+    pitches = {note.pitch for note in ChartingProject(out).notes("PART DRUMS")}
+    assert pitches == {96, 84, 72, 60}
+    assert run(monkeypatch, "chart", "easier", project_file, tmp_path / "b.rpp", "--part", "BEAT") == 1
+    assert "no Expert notes" in capsys.readouterr().err

@@ -46,3 +46,14 @@ def test_a_missing_track_or_a_gradual_tempo_is_refused():
         Project(PROJECT).replace_notes("PART BASS", [], length_s=5)
     with pytest.raises(PipelineError, match="gradual"):
         _ = Project(PROJECT.replace("60.0000000000 1", "60.0000000000 0")).tempo_map
+
+
+def test_notes_added_in_place_of_some_leave_the_rest_of_the_track_alone():
+    project = Project(PROJECT)
+    before = project.notes("PART DRUMS")
+    assert before == [Note(2, 0x60, 0.25, 0x60)]
+    project.add_notes("PART DRUMS", [Note(1, 84), Note(3, 84, 1)], instead_of=range(84, 89))
+    project.add_notes("PART DRUMS", [Note(5, 84)], instead_of=range(84, 89))
+    assert sorted(project.notes("PART DRUMS"), key=lambda note: note.beat) == [*before, Note(5, 84)]
+    assert "[play]" in project.text
+    assert "LENGTH 10" in project.text

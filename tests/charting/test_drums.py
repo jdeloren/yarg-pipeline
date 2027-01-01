@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 import soundfile as sf
 
 from yarg_pipeline.charting.drum_part import BLUE, GREEN, KICK, YELLOW
@@ -33,3 +34,42 @@ def test_toms_are_spread_across_lanes_by_pitch(tmp_path):
     hits = Drums({"toms": tmp_path / "toms.wav"}, DrumProfile()).listen().hits
     assert [hit.lane for hit in hits] == [YELLOW, BLUE, GREEN]
     assert all(hit.is_tom for hit in hits)
+
+
+def struck(tmp_path, name, hits, *, seconds=4):
+    """Write a stem of drum hits, each a time, a pitch and a loudness."""
+    rate, audio = 44100, np.zeros(44100 * seconds, dtype="float32")
+    ring = np.arange(8000) / rate
+    for time_s, pitch_hz, loudness in hits:
+        start = int(time_s * rate)
+        sound = loudness * np.sin(2 * np.pi * pitch_hz * ring) * np.exp(-ring * 15)
+        audio[start : start + 8000] += sound.astype("float32")
+    sf.write(tmp_path / name, audio, rate)
+    return tmp_path / name
+
+
+def test_a_snare_heard_through_the_toms_is_not_a_tom(tmp_path):
+    kit = {
+        "toms": struck(tmp_path, "toms.wav", [(0.5, 220, 0.3), (1.5, 230, 0.1), (2.5, 220, 0.3)]),
+        "snare": struck(tmp_path, "snare.wav", [(1.5, 230, 0.8), (2.5, 230, 0.3)]),
+    }
+    assert [hit.time_s for hit in Drums(kit, DrumProfile()).listen().hits if hit.is_tom] == pytest.approx(
+        [0.5, 2.5], abs=0.03
+    )
+
+
+def test_a_kick_in_the_tom_stem_is_not_a_tom(tmp_path):
+    kit = {"toms": struck(tmp_path, "toms.wav", [(0.5, 220, 0.3), (1.5, 50, 0.3)])}
+    assert len(Drums(kit, DrumProfile()).listen().hits) == 1
+
+
+@pytest.mark.parametrize(("max_below_around_db", "count"), [(7, 10), (0, 9)])
+def test_a_tom_in_the_hi_hat_stem_is_charted_like_the_others(tmp_path, max_below_around_db, count):
+    times = [0.5 + place * 0.5 for place in range(10)]
+    kit = {
+        "toms": struck(tmp_path, "toms.wav", [(time_s, 220, 0.3) for time_s in times if time_s != 2.5], seconds=6),
+        "snare": struck(tmp_path, "snare.wav", [(5.5, 230, 0.8)], seconds=6),
+        "hi-hat": struck(tmp_path, "hi-hat.wav", [(2.5, 220, 0.3)], seconds=6),
+    }
+    profile = DrumProfile(max_below_around_db=max_below_around_db, sensitivity={"hi-hat": 1}, leave_out=["crash"])
+    assert sum(hit.is_tom for hit in Drums(kit, profile).listen().hits) == count

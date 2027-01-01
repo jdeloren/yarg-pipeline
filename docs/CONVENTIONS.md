@@ -1,6 +1,7 @@
 # Conventions
 
-How code here is written. A rule a tool checks is marked **(checked)**.
+How code here is written. How songs are charted is in [CHARTING.md](CHARTING.md). A rule a tool
+checks is marked **(checked)**.
 
 ## Running things
 
@@ -91,5 +92,25 @@ it **(checked: import-linter)**.
   it into an exit code: 0 done, 1 failed, 2 misused.
 - **Never change a user's project in place.** Write a new copy beside it.
 - **Coverage stays at 90% or more (checked).**
+
+## Documentation
+
+Each fact has one home, and the others link to it.
+
+| Document | Holds |
+| -- | -- |
+| `README.md` | What this is, how to set it up and every command |
+| `docs/CHARTING.md` | How each instrument is charted, the rules, and what each setting does |
+| `profiles/default.toml` | The default of every setting **(checked: it matches the code)** |
+| `docs/CONVENTIONS.md` | How the code is written |
+| `docs/PLAN.md` | What is still to come. What gets built moves to the guide |
+| `docs/adr/` | Why a larger decision was made |
+
+- **A change to how something is charted changes the guide with it.** A new setting goes in the
+  guide **(checked)**: in the step that uses it, and in the "If you hear this" table if a listener
+  would notice it.
+- **A new instrument gets a section with the same parts:** what we chart, how it is heard, and if
+  you hear this.
+- **The guide says what is not done yet**, so a gap is not taken for a mistake.
 
 Larger decisions are recorded in [adr/](adr/).

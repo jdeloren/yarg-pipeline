@@ -124,6 +124,15 @@ class ChartingProject:
         """Replace the notes of a part, and the words on them."""
         self._project.replace_notes(track, notes, length_s=length_s, lyrics=lyrics)
 
+    def notes(self, track: str) -> list[Note]:
+        """Return the notes of a part."""
+        return self._project.notes(track)
+
+    def replace_difficulty(self, track: str, difficulty: str, notes: Iterable[Note]) -> None:
+        """Replace the notes of one difficulty of a part, leaving the rest of the part alone."""
+        lowest = DIFFICULTY_BASE_PITCH[difficulty]
+        self._project.add_notes(track, notes, instead_of=range(lowest, lowest + LANES_PER_DIFFICULTY))
+
     def outline(self, sections: Mapping[str, float], *, end_s: float | None = None) -> None:
         """Write where the song's sections start and where it ends, and cut its stems there.
 

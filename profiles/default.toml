@@ -13,6 +13,11 @@ grid_divisions = [3, 4, 6, 8]   # parts of a beat notes may snap to; [4] is plai
 leave_out = []                  # kit pieces not to chart, such as ["toms"] when other sounds leak into them
 echo_s = 0.12                   # a much weaker hit this soon after another on the same piece is its echo...
 max_echo_share = 0.5            # ...if it is no more than this share as strong
+min_leak_db = 8                 # a tom this much quieter than a snare struck with it is the snare heard through
+max_below_around_db = 7         # charts snare and tom strokes at most this much quieter than those around them
+max_click_below_usual_db = 14   # a kick whose click is this much weaker than usual only swells; 0 keeps them all
+min_crash_surge_db = 2.5        # a crash that comes back this much as a kick lands is struck again; 0 never looks
+tom_lanes = ["green", "blue", "yellow"]   # from the lowest tom up; leave out a lane that busy cymbals need
 fastest_cymbals_s = 0           # of cymbals closer than this, one is charted; raise it if they look sporadic
 
 [drums.sensitivity]             # 0 to 1; lower charts more, quieter hits
@@ -26,6 +31,10 @@ crash = 0.50
 [drums.gates.crash]             # any drum can have one; it stops ringing from counting as new hits
 min_rise_db = 8                 # how far a hit must rise above what is already ringing
 hold_s = 0.25                   # how long after a hit before the next can count
+
+[drums.gates.toms]
+min_rise_db = 10
+hold_s = 0.1
 
 [drums.cymbal_lanes]            # yellow, blue or green
 hi-hat = "yellow"
@@ -64,6 +73,27 @@ most_notes_per_s = 6
 lane_hold = 2                   # higher than for guitar, as a bass repeats its riffs
 lane_range_beats = 2.5          # short, so a riff keeps its shape when it moves to another chord
 grid_divisions = [3, 4, 6, 8]
+
+[easier]                        # Hard, Medium and Easy, made from Expert
+kept = "steady"                 # the feel: "steady" keeps the beat, "rhythm" keeps new chords and entrances
+
+[easier.hard]
+min_gap_s = 0.13                # the least time between two strums...
+min_change_gap_s = 0.3          # ...and where the hand changes shape
+lanes = 5
+most_notes = 3
+
+[easier.medium]
+min_gap_s = 0.4
+min_change_gap_s = 0.4
+lanes = 4
+most_notes = 3
+
+[easier.easy]
+min_gap_s = 1.0
+min_change_gap_s = 1.0
+lanes = 3
+most_notes = 1
 
 [vocals]
 min_slide_s = 0.15              # a new pitch held this long within a syllable is a note of its own...

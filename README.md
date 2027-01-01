@@ -3,8 +3,9 @@
 Turn a song into a playable [YARG](https://yarg.in) chart: split it into stems with Ultimate Vocal
 Remover 6, chart it in REAPER 7, and build a YARG song folder.
 
-**Status:** early. Stem splitting, old project migration, song checking and Expert drum and guitar
-drafts work. The rest is in [docs/PLAN.md](docs/PLAN.md).
+**Status:** early. Stem splitting, old project migration, song checking and Expert drafts of drums,
+guitar, bass and vocals work, as do easier difficulties for guitar. The rest is in
+[docs/PLAN.md](docs/PLAN.md).
 
 ## Setup
 
@@ -41,6 +42,7 @@ Run each as `uv run yarg-pipeline <command>`; add `--help` for its options.
 | `lyrics time <vocal stem> <.lrc or .txt> <new .json>` | Splits the words into syllables, finds when each is sung, and lists the lines it is unsure of |
 | `chart vocals <project> <new project> --stem <vocal stem> --words <.json>` | Drafts lead vocals into a copy of a project, a note for each syllable |
 | `chart bass <project> <new project> --stem <bass stem>` | Drafts Expert bass into a copy of a project, as single notes |
+| `chart easier <project> <new project> --part "PART GUITAR"` | Makes Hard, Medium and Easy from a part's Expert notes; `--kept steady` or `rhythm` sets the feel |
 | `project add-stem <project> <new project> <stem> <name>` | Adds a stem to a copy of a project, on a muted track |
 | `project use-stems <project> <new project> <stems folder>` | Plays newly split stems in a copy of a project, in place of its old ones |
 | `song check <song folder>` | Finds missing difficulties, details and audio, or a chart longer than the song |
@@ -50,17 +52,19 @@ can run works. A new kind of stem needs a model and its settings, not new code.
 
 `chart drums --bpm 164` refines a rough tempo against the whole song, rebuilds the tempo map and
 snaps notes to the grid. It refuses if the song does not hold one tempo. Without `--bpm` the
-project's tempo map is kept and notes go at the exact time of each hit.
+project's tempo map is kept. Notes then snap if it has one steady tempo, and otherwise go at the
+exact time of each hit.
 
-`chart drums --profile <file>` charts a song differently from the default. A profile names only what
-it changes; [profiles/default.toml](profiles/default.toml) lists every choice.
+`--profile <file>` charts a song differently from the default. A profile names only what it changes.
+**[docs/CHARTING.md](docs/CHARTING.md) explains how each instrument is charted and what to change
+when a draft is not right.**
 
 To split a word differently, put hyphens in it in the lyrics file, such as `fi-re`, and run
 `lyrics time` again. Words in brackets are left out, as they are usually backing vocals.
 
 ## Development
 
-Standards, layout and checks are in [docs/CONVENTIONS.md](docs/CONVENTIONS.md).
+How the code is written and checked is in [docs/CONVENTIONS.md](docs/CONVENTIONS.md).
 
 Audio, stems, lyrics, model weights and `*_rb3con` files are git-ignored. Keep it that way: the
 songs are copyrighted.

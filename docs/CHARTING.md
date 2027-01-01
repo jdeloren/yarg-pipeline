@@ -1,0 +1,284 @@
+# Charting guide
+
+How each instrument is turned into notes, the rules we follow, and what to change when a draft is
+not right.
+
+- To fix a draft that is wrong, go to the instrument and find its **If you hear this** table.
+- Every setting is named here. Its default is in [profiles/default.toml](../profiles/default.toml).
+- How the code is written is in [CONVENTIONS.md](CONVENTIONS.md). What is still to come is in
+  [PLAN.md](PLAN.md).
+
+## How to change a draft
+
+A song's choices live in its **profile**, a small text file kept beside its REAPER project. It names
+only what that song does differently:
+
+```toml
+[drums]
+tom_lanes = ["green", "blue"]   # yellow is for the cymbals
+
+[drums.sensitivity]
+ride = 0.7
+```
+
+1. Change one setting in the profile.
+2. Run the instrument's `chart` command again with `--profile <file>`. It writes a new project and
+   leaves the old one alone.
+3. Play both, and keep the better one.
+
+**A redraft replaces every note on that instrument's track**, in all four difficulties, including
+notes placed by hand. Other tracks are not touched. So settle the settings first, edit by hand
+after, and run `chart easier` last.
+
+## Rules for every instrument
+
+- **The recording decides.** Notes come from the stem, and timing from the recording. A tab or
+  another chart is used to check a draft, never to place a note.
+- **What sounds alike is charted alike.** A player should not hear a hit that is missing next to an
+  equal one that is not.
+- **Feel belongs to the whole song.** Where a part can fairly be charted two ways, the choice is one
+  setting for the song. Draft both and play them.
+- **A draft stays playable.** Each instrument has a limit on how fast or how many notes come at
+  once, and the strongest are kept.
+- **Numbers belong in the profile.** A song that needs something different gets a line in its
+  profile, not a change to the code.
+- **Listen to what was charted.** `project use-stems` puts the stems a draft was made from into the
+  project.
+
+### Timing
+
+A note snaps to the part of the beat that fits it, out of those in `grid_divisions`: `[3]` is
+triplets, `[4]` is sixteenths and `[3, 4]` allows either, one for each beat. Drums, guitar and bass
+have one each.
+
+Guitar and bass always snap. Drums snap if the project has one steady tempo, and otherwise go at the
+exact time of each hit. Vocals never snap, as a voice does not follow the beat.
+
+### The song itself
+
+`[song]` holds facts, not taste. Times are seconds into the audio, not on the project's ruler.
+
+| Setting | What it does |
+| -- | -- |
+| `end_s` | Nothing is charted after this, such as a hidden track |
+| `sections` | The `name` of each section and when it starts, `at_s`. `project outline` writes them into the project |
+
+A section can have its own `sensitivity` and `min_brush_share` for `guitar`. That is for a passage
+recorded differently, such as a quiet outro, not for changing the feel.
+
+## Drums
+
+Expert pro drums, from `audio split --from drums` and then `chart drums`.
+
+### Where things go
+
+| Played | Charted as | Changed by |
+| -- | -- | -- |
+| Kick | Kick |  |
+| Snare, rim click | Red |  |
+| Hi-hat, open or closed | Yellow cymbal | `cymbal_lanes` |
+| Ride | Blue cymbal | `cymbal_lanes` |
+| Crash | Green cymbal | `cymbal_lanes` |
+| Toms | Green for the lowest, then blue, then yellow | `tom_lanes` |
+
+- **A yellow, blue or green note is a cymbal unless a marker makes it a tom:** MIDI note 110 for
+  yellow, 111 for blue and 112 for green. Some guides say the markers make cymbals. In YARG's `.mid`
+  files they make toms.
+- **Kits without cymbals need no other chart.** In YARG's 4-lane mode a cymbal note is played on the
+  pad of its color.
+- **Open hi-hats have no mark of their own.** They are charted like closed ones.
+- **Not charted yet:** accents, ghost notes, rolls and the marker for double kick. A hi-hat closed
+  with the foot is not told apart from one hit with a stick.
+
+### How they are heard
+
+1. **Hits.** Each piece's stem is searched for hits at least as strong as its `sensitivity`, a share
+   of that piece's loudest. `leave_out` skips a piece.
+2. **Ringing.** A piece with a `gates` entry must get `min_rise_db` louder than what already rings,
+   and wait `hold_s` after its last hit. The rest drop a much weaker second hit, no more than
+   `max_echo_share` as strong, that comes within `echo_s`.
+3. **Leaks.** A tom heard as the snare is struck, and at least `min_leak_db` quieter, is the snare.
+   A sound too low to be a tom is the kick.
+4. **Snare and tom strokes that sound alike.** Splitting a kit can put a soft tom into the hi-hat's
+   stem or the snare's. So those three stems are heard together, and each stroke is compared with
+   those within 5 seconds of it. It is charted if it is no more than `max_below_around_db` quieter,
+   and left out if not. One that rings at a pitch is a tom, and one that rattles is a snare. This
+   needs all three stems.
+5. **Tom lanes.** Toms are told apart by pitch, and each keeps one lane all song. Toms beyond the
+   number of lanes share.
+6. **Kicks that are struck.** A kick played backwards, or a deep hum, is as low as a kick but has no
+   click. A kick whose click is more than `max_click_below_usual_db` weaker than usual, for how loud
+   the kick is, is left out.
+7. **Crashes with the kick.** A crash that seems to start just before a kick, and swells with it, is
+   put on the kick. A second crash while the first still rings hardly gets louder. So if the ringing
+   dips as a kick lands and comes back by `min_crash_surge_db`, as loud as a new crash, it was
+   struck again.
+8. **Two hands.** Of things struck together, the kick and the two strongest others are kept, one to
+   a lane.
+9. **Crowded cymbals.** Of cymbals closer than `fastest_cymbals_s`, the one struck with a drum is
+   kept, or the strongest.
+
+### If you hear this
+
+| In the draft | Change |
+| -- | -- |
+| Hits missing on one piece | Lower its `sensitivity` |
+| Extra hits on one piece | Raise its `sensitivity` |
+| A ringing crash or tom charted again | Raise `min_rise_db` in its `gates` |
+| A crash missing while another rings | Lower `min_rise_db` in `gates.crash` |
+| A kick where only a low hum swells | Lower `max_click_below_usual_db` |
+| Soft kicks missing | Raise `max_click_below_usual_db`, or lower the kick's `sensitivity` |
+| The second of two quick crashes missing | Lower `min_crash_surge_db` |
+| An extra crash where only the kick is hit | Raise `min_crash_surge_db` |
+| Too many soft snare and tom notes | Lower `max_below_around_db` |
+| Soft snare and tom strokes missing | Raise `max_below_around_db` |
+| Snare hits also charted as toms | Lower `min_leak_db` |
+| Real toms missing where the snare is hit too | Raise `min_leak_db` |
+| Toms pushing cymbals off the chart | Take the busy cymbal's lane out of `tom_lanes` |
+| Cymbals jumping between lanes | Give them one lane in `cymbal_lanes` |
+| Cymbals in awkward quick pairs | Raise `fastest_cymbals_s` |
+| Triplets charted as sixteenths, or the reverse | Set `grid_divisions` to what the song uses |
+
+## Guitar
+
+Expert guitar, from `audio notes` and then `chart guitar`.
+
+### What we chart
+
+- **Chords mirror what is played.** Every chord has one shape for the whole song. A power chord is
+  two lanes side by side, a full major or minor chord is three, and any other is two with a gap.
+- **A chord stays a chord.** Where the hand would move too much, it moves less. It does not drop to
+  single notes.
+- **Higher on the neck is further right.** Chord changes and single notes go up the lanes when the
+  pitch goes up.
+- **Every strum counts**, up to `most_strums_per_s`.
+- **Light strums are the song's feel**, `light_strums`. `full` charts every strum of a chord alike.
+  `two_notes` leaves the lowest note out of light ones, those at least `light_strum_db` softer than
+  usual.
+
+### How it is heard
+
+1. **Notes.** The note detector lists notes, and those it is less sure of than `sensitivity` are
+   left out. It hears them `heard_late_s` late, which is taken off.
+2. **Leaks.** With `--rival <stem>`, a note must be `min_lead_db` louder in the guitar than in that
+   instrument.
+3. **Strums.** Notes within `together_s` are one strum. A fifth must sound by `min_fifth_db` to make
+   a power chord.
+4. **Which count.** Left out are strums over `max_below_usual_db` quieter than usual, those that do
+   not make the stem `min_stroke_db` louder, and brushes of the strings that start less than
+   `min_brush_share` of the sound of a chord close by.
+5. **Chords.** A stretch is strummed chords if at least `chord_share` of it strikes several strings.
+   Strums must differ by `chord_change_cost` to be a new chord, and stretches as alike as
+   `chord_likeness` are the same one.
+6. **Missed strokes.** A pick stroke as sharp as `min_repick_db` adds a repeat the detector missed.
+   Strokes closer than `fastest_picking_s` are one.
+7. **Lanes for single notes.** `lane_hold` decides between following each step and keeping a pitch
+   on its lane. `lane_range_beats` is how much music around a note sets its range.
+8. **Tails.** A note held for `min_sustain_beats` or more has one.
+
+### If you hear this
+
+| In the draft | Change |
+| -- | -- |
+| Strums missing | Lower `min_brush_share`, then `sensitivity` |
+| Repeated strums missing | Lower `min_repick_db` |
+| Notes where the guitar is silent | Raise `sensitivity`, or use `--rival` for the instrument heard there |
+| Strums missing in heavy distortion | Set `min_stroke_db` to 0 |
+| Too fast to play | Lower `most_strums_per_s` |
+| Chords changing too often | Raise `chord_change_cost` |
+| One chord in two shapes | Lower `chord_likeness` |
+| Two chords in one shape | Raise `chord_likeness` |
+| A riff of single notes charted as chords | Raise `chord_share` |
+| The same riff on different lanes each time | Raise `lane_hold` |
+| A run that stays on one lane | Lower `lane_hold` |
+| Long strumming feels heavy | Try `light_strums = "two_notes"` |
+
+## Bass
+
+Expert bass, from `chart bass`. It needs only the stem.
+
+### What we chart
+
+- **Single notes**, one at a time.
+- **Every note the bass plays, not a pattern.** A bass line repeats, but players add to it, so no
+  bar is copied from another.
+- **A new pitch is a new note however softly it comes. The same pitch again must be struck.**
+- **A riff keeps its shape** when it moves to another chord.
+
+### How it is heard
+
+1. **Pitch.** The stem's pitch is followed from start to end. Each new one is a note.
+2. **Repeats.** The same pitch again must make the body of the sound `min_stroke_db` louder and keep
+   sounding. Fading tails, hum and the squeak of a release do not count.
+3. **Which count.** Notes over `max_below_usual_db` quieter than usual are left out, as are the
+   weakest beyond `most_notes_per_s`. Those closer than `fastest_picking_s` are one.
+4. **Lanes and tails.** `lane_hold`, `lane_range_beats` and `min_sustain_beats` work as for guitar.
+
+### If you hear this
+
+| In the draft | Change |
+| -- | -- |
+| A repeated note charted once | Lower `min_stroke_db` |
+| One long note charted twice | Raise `min_stroke_db` |
+| Two notes where one is played, very close together | Raise `fastest_picking_s` |
+| Quiet notes missing | Raise `max_below_usual_db` |
+| A riff that looks different each time | Raise `lane_hold` |
+| A riff whose shape is lost on another chord | Lower `lane_range_beats` |
+
+If many notes are wrong, listen to the stem alone. A garbled one is best split again with another
+model.
+
+## Vocals
+
+Lead vocals, from `lyrics find`, `lyrics time` and then `chart vocals`.
+
+- **The words come from a file you can correct**, and each syllable is found in the recording.
+- **A syllable is one note** unless its pitch moves by `min_slide_semitones` and stays for
+  `min_slide_s`. Further notes of a syllable are marked `+`.
+- **Each line of the lyrics file is a phrase.**
+- Words in brackets are left out, as they are usually backing vocals. Harmonies are not charted yet.
+
+| In the draft | Change |
+| -- | -- |
+| A wrong word, or one split badly | Correct the lyrics file, with a hyphen where it splits, and run `lyrics time` again |
+| A slide charted as one note | Lower `min_slide_semitones` or `min_slide_s` |
+| One held note charted as several | Raise them |
+| A phrase too long to sing in one breath | Split its line in the lyrics file |
+
+## Hard, Medium and Easy
+
+Made from Expert by `chart easier`. Its spacing is tuned for guitar. It runs on bass, but Hard drops
+too much there, as it takes each new note for a change of hand shape. Drums need rules of their own,
+and have none yet.
+
+### What we chart
+
+|  | Lanes | Notes at once | Keeps |
+| -- | -- | -- | -- |
+| Hard | All five | As Expert | Most strums. A quick one goes only where the hand must change shape for it |
+| Medium | Green to blue | As Expert | About one a beat, at a medium tempo |
+| Easy | Green to yellow | One | About one every two beats, at a medium tempo |
+
+- **Each comes from the one above**, so a note in Easy is in every difficulty. Energy phrases will
+  need that.
+- **A shape always becomes the same easier shape**, and a change of chord still moves the hand the
+  right way.
+- **Which strums are kept is the song's feel**, `kept`. `steady` keeps those on the beat. `rhythm`
+  keeps new chords and the strums that start a phrase, even off the beat. `--kept` tries one without
+  changing the profile.
+
+The spacing follows two songs reduced by hand.
+
+### Settings
+
+`hard`, `medium` and `easy` each have:
+
+| Setting | What it does |
+| -- | -- |
+| `min_gap_s` | The least time between two strums. Raise it for fewer |
+| `min_change_gap_s` | The same, where the hand changes shape |
+| `lanes` | How many lanes are used, from green |
+| `most_notes` | The most notes at once |
+
+`chart easier` reads the Expert notes in the project, so notes placed by hand count. It replaces any
+Hard, Medium and Easy notes already there.

@@ -1,8 +1,9 @@
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
 
-from yarg_pipeline.charting.profile import ChartProfile, load_profile
+from yarg_pipeline.charting.profile import ChartProfile, Choices, Gate, Section, load_profile
 from yarg_pipeline.errors import PipelineError
 
 
@@ -29,3 +30,18 @@ def test_a_mistake_in_a_profile_is_refused(tmp_path, text):
 
 def test_the_written_default_matches_the_real_one():
     assert load_profile(Path(__file__).parents[2] / "profiles" / "default.toml") == ChartProfile()
+
+
+def settings(choices: type[Choices]) -> Iterator[str]:
+    """Yield the name of every setting in a group, and in the groups within it."""
+    for name, field in choices.model_fields.items():
+        if isinstance(field.annotation, type) and issubclass(field.annotation, Choices):
+            yield from settings(field.annotation)
+        else:
+            yield name
+
+
+def test_every_setting_is_explained_in_the_guide():
+    guide = (Path(__file__).parents[2] / "docs" / "CHARTING.md").read_text(encoding="utf-8")
+    names = {name for group in (ChartProfile, Section, Gate) for name in settings(group)}
+    assert not [name for name in sorted(names) if f"`{name}`" not in guide]
