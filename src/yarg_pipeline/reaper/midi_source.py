@@ -73,11 +73,19 @@ class MidiSource:
             settings = after
         return cls(tuple(before), tuple(texts), tuple(after))
 
-    def lines_with(self, notes: Iterable[Note], *, end_beat: float, keep_text_before_beat: float) -> list[str]:
-        """Return the block's lines with only these notes, and the text events before a beat."""
+    def lines_with(
+        self,
+        notes: Iterable[Note],
+        *,
+        end_beat: float,
+        keep_text_before_beat: float,
+        lyrics: Iterable[tuple[float, str]] = (),
+    ) -> list[str]:
+        """Return the block's lines with only these notes and words, and the text events before a beat."""
         events = [event for event in self.text_events if event.tick < keep_text_before_beat * TICKS_PER_BEAT]
         for note in notes:
             events += MidiEvent.for_note(note)
+        events += [MidiEvent.for_text(beat, text, is_lyric=True) for beat, text in lyrics]
         events.sort(key=lambda event: (event.tick, event.rank))
         last_tick = max([round(end_beat * TICKS_PER_BEAT), *(event.tick for event in events)])
         events.append(MidiEvent.end_of_item(last_tick))

@@ -50,7 +50,10 @@ class Drafter:
         length_s = min(part.end_s + self._TAIL_S, self._project.song_start_s + self._end_s)
         if self._is_on_grid:
             part = part.snapped(self._project.tempo_map, instrument.grid)
-        self._project.replace_part(instrument.track, part.notes(self._project.tempo_map), length_s=length_s)
+        tempo_map = self._project.tempo_map
+        self._project.replace_part(
+            instrument.track, part.notes(tempo_map), length_s=length_s, lyrics=part.lyrics(tempo_map)
+        )
         self._length_s = max(self._length_s, length_s)
         return len(part)
 

@@ -1,11 +1,15 @@
+import base64
 import json
 import sys
 from pathlib import Path
 
 import pytest
+from pydantic import TypeAdapter
 from tests.conftest import PROJECT
 
 from yarg_pipeline.cli import main as cli
+from yarg_pipeline.lyrics.lyric_aligner import LyricAligner, SungSyllable
+from yarg_pipeline.lyrics.lyric_site import LyricSite
 from yarg_pipeline.reaper.project import Project
 from yarg_pipeline.separation.uvr import Uvr
 
@@ -147,3 +151,38 @@ def test_a_section_can_be_heard_with_its_own_choices(monkeypatch, capsys, projec
     options = ("--stem", stem, "--notes", tmp_path / "notes.json", "--profile", tmp_path / "song.toml")
     assert run(monkeypatch, "chart", "guitar", project_file, tmp_path / "out.rpp", *options) == 0
     assert "2 strums written" in capsys.readouterr().out
+
+
+WORDS = """[
+    {"text": "o-", "line": 0, "start_s": 1.0, "end_s": 1.2, "sureness": 0.8},
+    {"text": "ver", "line": 0, "start_s": 1.5, "end_s": 1.7, "sureness": 0.0}
+]"""
+
+
+def test_vocals_are_drafted_with_their_words(monkeypatch, capsys, project_file, make_clicks, tmp_path):
+    project_file.write_text(project_file.read_text("utf-8").replace("PART DRUMS", "PART VOCALS"), "utf-8")
+    (tmp_path / "words.json").write_text(WORDS)
+    stem = make_clicks("vocals.wav", [1.0, 1.5], 4)
+    out = tmp_path / "b.rpp"
+    assert (
+        run(monkeypatch, "chart", "vocals", project_file, out, "--stem", stem, "--words", tmp_path / "words.json") == 0
+    )
+    assert "2 notes" in capsys.readouterr().out
+    text = out.read_text("utf-8")
+    assert [base64.b64encode(b"\xff\x05" + word).decode() in text for word in (b"o-", b"ver")] == [True, True]
+
+
+def test_lyrics_are_found_then_timed(monkeypatch, capsys, make_clicks, tmp_path):
+    stem, words, out = make_clicks("vocals.wav", [1.0], 4), tmp_path / "song.lrc", tmp_path / "words.json"
+    monkeypatch.setattr(LyricSite, "find", lambda self, artist, title, length_s: f"[00:01.00] over {length_s:.0f}")
+    assert run(monkeypatch, "lyrics", "find", "Someone", "Song", stem, words) == 0
+    assert words.read_text("utf-8") == "[00:01.00] over 4\n"
+    assert "1 timed lines" in capsys.readouterr().out
+    assert run(monkeypatch, "lyrics", "find", "Someone", "Song", stem, words) == 1
+    sung = TypeAdapter(list[SungSyllable]).validate_json(WORDS)
+    monkeypatch.setattr(LyricAligner, "align", lambda self, vocals, out: sung)
+    assert run(monkeypatch, "lyrics", "time", stem, words, out) == 0
+    assert "check the lines starting o- at 1 s" in capsys.readouterr().out
+    monkeypatch.setattr(LyricAligner, "align", lambda self, vocals, out: sung[:1])
+    assert run(monkeypatch, "lyrics", "time", stem, words, out) == 0
+    assert "no line is in doubt" in capsys.readouterr().out

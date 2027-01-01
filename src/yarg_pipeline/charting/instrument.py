@@ -29,6 +29,9 @@ class Part(Protocol):
     def notes(self, tempo_map: TempoMap) -> list[Note]:
         """Return the part as the notes that chart it."""
 
+    def lyrics(self, tempo_map: TempoMap) -> list[tuple[float, str]]:
+        """Return the words on the notes, each with its beat."""
+
 
 class Instrument(Protocol):
     """An instrument in a song, able to hear its own part."""

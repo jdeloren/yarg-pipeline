@@ -122,6 +122,17 @@ class GuitarProfile(Choices):
     grid_divisions: GridDivisions = (3, 4, 6, 8)
 
 
+class VocalsProfile(Choices):
+    """How vocals are charted.
+
+    A syllable is one note unless its pitch moves by `min_slide_semitones` and stays for `min_slide_s`;
+    lower either to follow the voice more closely.
+    """
+
+    min_slide_s: Positive = 0.15
+    min_slide_semitones: Positive = 1.5
+
+
 class SectionGuitar(Choices):
     """What a section's guitar does differently from the rest of the song; see `GuitarProfile`."""
 
@@ -153,6 +164,7 @@ class ChartProfile(Choices):
     song: SongProfile = SongProfile()
     drums: DrumProfile = DrumProfile()
     guitar: GuitarProfile = GuitarProfile()
+    vocals: VocalsProfile = VocalsProfile()
 
 
 def load_profile(path: Path | None) -> ChartProfile:

@@ -23,3 +23,7 @@ songs/
 *.rpp-bak
 *.reapeaks
 *_rb3con
+
+# Lyrics, and the words timed from them
+*.lrc
+*.words.json

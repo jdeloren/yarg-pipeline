@@ -103,9 +103,11 @@ class ChartingProject:
         _ = self.song_start_s
         self._project.add_audio_track(name, audio.resolve(), like=self.stem_tracks[-1])
 
-    def replace_part(self, track: str, notes: Iterable[Note], *, length_s: float) -> None:
-        """Replace the notes of an instrument's part."""
-        self._project.replace_notes(track, notes, length_s=length_s)
+    def replace_part(
+        self, track: str, notes: Iterable[Note], *, length_s: float, lyrics: Iterable[tuple[float, str]] = ()
+    ) -> None:
+        """Replace the notes of a part, and the words on them."""
+        self._project.replace_notes(track, notes, length_s=length_s, lyrics=lyrics)
 
     def outline(self, sections: Mapping[str, float], *, end_s: float | None = None) -> None:
         """Write where the song's sections start and where it ends, and cut its stems there.

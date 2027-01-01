@@ -74,6 +74,10 @@ class DrumPart:
                 placed.add((beat, TOM_MARKER[hit.lane]))
         return without_overlaps(Note(beat, pitch) for beat, pitch in placed)
 
+    def lyrics(self, tempo_map: TempoMap) -> list[tuple[float, str]]:  # noqa: ARG002
+        """Return no words."""
+        return []
+
     def _without_crowded_cymbals(self, hits: Sequence[DrumHit]) -> list[DrumHit]:
         """Return the hits with one of each run of crowded cymbals: with a drum if it can be, or the strongest."""
         cymbals = [hit for hit in hits if hit.lane not in {KICK, RED} and not hit.is_tom]

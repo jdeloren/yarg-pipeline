@@ -7,11 +7,12 @@ from typing import Annotated, TextIO
 import typer
 
 from yarg_pipeline import config
-from yarg_pipeline.cli import audio, chart, doctor, project, song
+from yarg_pipeline.cli import audio, chart, doctor, lyrics, project, song
 from yarg_pipeline.errors import PipelineError
 
 app = typer.Typer(help="Turn a song into a playable YARG chart.", no_args_is_help=True, add_completion=False)
 app.add_typer(audio.app, name="audio")
+app.add_typer(lyrics.app, name="lyrics")
 app.add_typer(project.app, name="project")
 app.add_typer(chart.app, name="chart")
 app.add_typer(song.app, name="song")

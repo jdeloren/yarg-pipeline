@@ -48,3 +48,7 @@ chord_likeness = 0.75           # 0 to 1; how alike two stretches must sound to 
 chord_share = 0.3               # 0 to 1; raise it if single-note riffs are charted as chords
 most_strums_per_s = 6           # the weakest strums beyond this are left out
 grid_divisions = [3, 4, 6, 8]
+
+[vocals]
+min_slide_s = 0.15              # a new pitch held this long within a syllable is a note of its own...
+min_slide_semitones = 1.5       # ...if it is at least this far from the last

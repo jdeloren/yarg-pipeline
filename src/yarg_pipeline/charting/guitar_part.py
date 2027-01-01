@@ -66,6 +66,10 @@ class GuitarPart:
             for lane in lanes
         ]
 
+    def lyrics(self, tempo_map: TempoMap) -> list[tuple[float, str]]:  # noqa: ARG002
+        """Return no words."""
+        return []
+
     def _length(self, beat: float, end: float, following: float) -> float:
         """Return how long a strum is held, leaving a gap before the next."""
         held = min(end, following - self._SHORT_BEATS) - beat

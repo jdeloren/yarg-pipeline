@@ -37,6 +37,9 @@ Run each as `uv run yarg-pipeline <command>`; add `--help` for its options.
 | `project retime <project> <new> <stems folder> --bpm 92` | Puts a hand-made chart on the song's own steady beat, in a copy |
 | `chart drums <project> <new project> --stem <drum stem> --kit <kit folder>` | Drafts Expert pro drums into a copy of a project |
 | `chart guitar <project> <new project> --stem <guitar stem> --notes <.json>` | Drafts Expert guitar into a copy of a project, on the beats it has. `--rival <stem>` removes another instrument's leaking notes |
+| `lyrics find <artist> <title> <stem> <new .lrc>` | Looks a song's words up on [LRCLIB](https://lrclib.net), into a file you can correct |
+| `lyrics time <vocal stem> <.lrc or .txt> <new .json>` | Splits the words into syllables, finds when each is sung, and lists the lines it is unsure of |
+| `chart vocals <project> <new project> --stem <vocal stem> --words <.json>` | Drafts lead vocals into a copy of a project, a note for each syllable |
 | `project add-stem <project> <new project> <stem> <name>` | Adds a stem to a copy of a project, on a muted track |
 | `song check <song folder>` | Finds missing difficulties, details and audio, or a chart longer than the song |
 
@@ -50,12 +53,15 @@ project's tempo map is kept and notes go at the exact time of each hit.
 `chart drums --profile <file>` charts a song differently from the default. A profile names only what
 it changes; [profiles/default.toml](profiles/default.toml) lists every choice.
 
+To split a word differently, put hyphens in it in the lyrics file, such as `fi-re`, and run
+`lyrics time` again. Words in brackets are left out, as they are usually backing vocals.
+
 ## Development
 
 Standards, layout and checks are in [docs/CONVENTIONS.md](docs/CONVENTIONS.md).
 
-Audio, stems, model weights and `*_rb3con` files are git-ignored. Keep it that way: the songs are
-copyrighted.
+Audio, stems, lyrics, model weights and `*_rb3con` files are git-ignored. Keep it that way: the
+songs are copyrighted.
 
 ## License
 

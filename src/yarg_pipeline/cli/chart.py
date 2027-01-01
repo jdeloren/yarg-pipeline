@@ -9,6 +9,8 @@ from yarg_pipeline.audio.tempo_finder import TempoFinder
 from yarg_pipeline.charting.drums import Drums
 from yarg_pipeline.charting.guitar import Guitar
 from yarg_pipeline.charting.profile import load_profile
+from yarg_pipeline.charting.vocals import Vocals
+from yarg_pipeline.lyrics.lyric_aligner import LyricAligner
 from yarg_pipeline.separation.uvr import find_stems
 from yarg_pipeline.transcription.notes import read_notes
 from yarg_pipeline.workflows.drafter import Drafter
@@ -63,3 +65,20 @@ def guitar(
     )
     drafter.save()
     typer.echo(f"{strum_count} strums written to {out}")
+
+
+@app.command()
+def vocals(
+    project: Annotated[Path, typer.Argument(help="The project to copy.")],
+    out: Annotated[Path, typer.Argument(help="The new project, in the same folder.")],
+    *,
+    stem: Annotated[Path, typer.Option(help="The vocal stem.")],
+    words: Annotated[Path, typer.Option(help="The file `lyrics time` made from it.")],
+    profile: Annotated[Path | None, typer.Option(help="A file of charting choices. Leave out for the default.")] = None,
+) -> None:
+    """Draft lead vocals, with a note for each syllable."""
+    choices = load_profile(profile)
+    drafter = Drafter(project, out, end_s=choices.song.end_s)
+    note_count = drafter.add(Vocals(stem, LyricAligner.read(words), choices.vocals))
+    drafter.save()
+    typer.echo(f"{note_count} notes written to {out}")

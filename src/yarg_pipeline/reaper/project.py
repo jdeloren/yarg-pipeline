@@ -113,12 +113,14 @@ class Project:
             text = text.replace(guid, f"{{{str(uuid4()).upper()}}}")
         self._lines[end:end] = text.splitlines()
 
-    def replace_notes(self, track: str, notes: Iterable[Note], *, length_s: float) -> None:
-        """Replace a track's notes and stretch its item to a length, keeping the track's setup events."""
+    def replace_notes(
+        self, track: str, notes: Iterable[Note], *, length_s: float, lyrics: Iterable[tuple[float, str]] = ()
+    ) -> None:
+        """Replace a track's notes and words, and stretch its item to a length, keeping the track's setup events."""
         start, end = self._midi_span(track)
         block = MidiSource.parse(self._lines[start:end])
         self._lines[start:end] = block.lines_with(
-            notes, end_beat=self.tempo_map.beat_at(length_s), keep_text_before_beat=self._SETUP_BEATS
+            notes, end_beat=self.tempo_map.beat_at(length_s), keep_text_before_beat=self._SETUP_BEATS, lyrics=lyrics
         )
         self._set_midi_length(track, length_s)
 
