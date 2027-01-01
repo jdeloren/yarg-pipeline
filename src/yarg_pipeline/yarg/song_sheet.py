@@ -31,8 +31,10 @@ class SongSheet:
         "cover": "a .png or .jpg beside this file; can be left out",
         "preview_at_s": "where the song list starts playing, in seconds into the song; its first chorus if left out",
         "rating": '"family friendly", "supervision recommended" or "mature"',
+        "singer": '"male" or "female", on stage in Rock Band; male if left out',
     }
     _PARTS = ("guitar", "bass", "drums", "keys", "vocals", "band")
+    _SOUNDS = ("guitar", "bass", "drums", "vocals", "backing")
 
     def __init__(self, file: Path) -> None:
         """Take the file's place."""
@@ -58,7 +60,10 @@ class SongSheet:
         lines = [self._line(name, known.get(name), note) for name, note in self._NOTES.items()]
         difficulty = ["", "[difficulty]  # how hard each part is, from 0 to 6; every charted part needs one"]
         difficulty += [f"# {name} = 3" for name in self._PARTS]
-        self._file.write_text("\n".join([self._HEADING, *lines, *difficulty, ""]), encoding="utf-8", newline="\n")
+        volume = ["", "[volume]  # decibels to turn a sound up, if it is too faint to play along to; can be left out"]
+        volume += [f"# {name} = 0" for name in self._SOUNDS]
+        text = "\n".join([self._HEADING, *lines, *difficulty, *volume, ""])
+        self._file.write_text(text, encoding="utf-8", newline="\n")
         needed = [name for name, field in SongDetails.model_fields.items() if field.is_required()]
         return [name for name in needed if known.get(name) is None]
 

@@ -38,12 +38,29 @@ class TempoFinder:
     _FINE_STEP_BPM = 0.001
     _DRIFT_WINDOW_SAMPLES = 16 * ENVELOPE_RATE
     _TRUSTED_SCORE = 1.0
+    # Beats people count are in this range; a pulse weaker than this is no steady tempo.
+    _SLOWEST_BPM = 70
+    _FASTEST_BPM = 180
+    _STEADY_PULSE = 0.08
+    _PULSE_STEP_BPM = 0.05
 
     def __init__(self, stem: Path) -> None:
         """Listen to a stem for its hits."""
         envelope = onset_envelope(stem)
         clipped = np.minimum(envelope, np.percentile(envelope, self._CLIP_PERCENTILE))
         self._envelope = (clipped - clipped.mean()) / (clipped.std() or 1)
+
+    def find(self) -> SteadyTempo:
+        """Find the tempo of a song that holds one, or refuse a song that does not."""
+        tempos = np.arange(self._SLOWEST_BPM, self._FASTEST_BPM, self._PULSE_STEP_BPM)
+        points = round(self._SAMPLES_PER_MINUTE / self._PULSE_STEP_BPM)
+        # Each point of the spectrum is a pulse, one step of tempo faster than the last.
+        pulses = np.abs(np.fft.rfft(self._envelope, max(points, len(self._envelope)))) / len(self._envelope)
+        bins = np.rint(tempos / self._SAMPLES_PER_MINUTE * max(points, len(self._envelope))).astype(int)
+        strongest = int(pulses[bins].argmax())
+        if pulses[bins[strongest]] < self._STEADY_PULSE:
+            raise PipelineError("the song does not seem to hold one tempo; give --bpm if it does")
+        return self.near(float(tempos[strongest]))
 
     def near(self, bpm: float) -> SteadyTempo:
         """Refine a rough tempo into the one that best fits the whole song.

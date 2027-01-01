@@ -5,12 +5,15 @@ from typing import Annotated
 
 import typer
 
+from yarg_pipeline import config
 from yarg_pipeline.audio.tempo_finder import TempoFinder
 from yarg_pipeline.charting.grid import Grid
 from yarg_pipeline.charting.profile import load_profile
+from yarg_pipeline.errors import PipelineError
 from yarg_pipeline.reaper.charting_project import ChartingProject
 from yarg_pipeline.reaper.legacy_project import LegacyProject
 from yarg_pipeline.separation.uvr import find_stems
+from yarg_pipeline.workflows.project_builder import ProjectBuilder
 from yarg_pipeline.workflows.retimer import Retimer
 
 app = typer.Typer(help="Work with REAPER projects.", no_args_is_help=True)
@@ -29,6 +32,27 @@ def migrate(old_project: Annotated[Path, typer.Argument(help="A project made wit
     target = old_project.with_name(f"{old_project.stem} (Reaper 7).rpp")
     LegacyProject(old_project).save_migrated(target)
     typer.echo(target)
+
+
+@app.command()
+def new(
+    out: Annotated[Path, typer.Argument(help="The new project.")],
+    stems: Annotated[Path, typer.Argument(help="The folder `audio split` made from the song.")],
+    *,
+    template: Annotated[Path | None, typer.Option(help="A project to lay it out like, if not the usual one.")] = None,
+    bpm: Annotated[float | None, typer.Option(help="The rough tempo, if it is not found right.")] = None,
+    first_bar: Annotated[float | None, typer.Option(help="When the first bar starts in the song, in seconds.")] = None,
+) -> None:
+    """Start a song's project from its stems: its tempo and bars found, its parts empty."""
+    template = template or config.load().reaper.template
+    if template is None:
+        raise PipelineError("say what to lay the project out like: give --template, or add template to [reaper]")
+    start = ProjectBuilder(template, find_stems(stems)).build(out, bpm=bpm, first_bar_s=first_bar)
+    drift_ms = start.tempo.worst_drift_s * 1000
+    typer.echo(f"{start.tempo.bpm:.3f} BPM, never more than {drift_ms:.0f} ms off")
+    sureness = "" if start.bar_lead is None else f", {start.bar_lead:.0%} clearer than the next best beat"
+    typer.echo(f"the first bar starts {start.first_bar_s:.3f} s into the song{sureness}")
+    typer.echo(f"written to {out}")
 
 
 @app.command()

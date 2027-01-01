@@ -1,7 +1,11 @@
+import numpy as np
 import pytest
+import soundfile as sf
 
 from yarg_pipeline.midi import DIFFICULTY_BASE_PITCH, Note
 from yarg_pipeline.reaper.charting_project import ChartingProject
+
+RATE = 44100
 
 
 @pytest.fixture
@@ -22,3 +26,16 @@ def song(project_file, tmp_path):
     path = tmp_path / "played.rpp"
     project.save_copy(path)
     return path
+
+
+@pytest.fixture
+def stems(tmp_path):
+    """Write a click at the start of each stem, and the sound of the count-in."""
+    click = np.zeros(RATE, dtype="float32")
+    click[:200] = 0.5
+    sf.write(tmp_path / "stick.wav", click[:400], RATE)
+    folder = tmp_path / "stems"
+    folder.mkdir()
+    for name in ("guitar", "bass", "drums", "vocals", "other", "piano"):
+        sf.write(folder / f"{name}.wav", click, RATE)
+    return {file.stem: file for file in folder.iterdir()}

@@ -95,3 +95,49 @@ def project_file(tmp_path: Path) -> Path:
     path = tmp_path / "song.rpp"
     path.write_text(PROJECT, encoding="utf-8")
     return path
+
+
+@pytest.fixture
+def magma_listing():
+    """Return the details of a song as Magma writes them, for guitar and drums in stereo."""
+    return """(
+   'song'
+   (
+      'name'
+      "Song"
+   )
+   (
+      'song'
+      (
+         'name'
+         "songs/song/song"
+      )
+      (
+         'tracks'
+         (
+            (
+               'guitar'
+               (4 5)
+            )
+         )
+      )
+      (
+         'vols'
+         (0.00 0.00 0.00 0.00)
+      )
+      ('vocal_parts' 1)
+   )
+   (
+      'rank'
+      ('drum' 242)
+      ('guitar' 176)
+      ('bass' 0)
+      ('vocals' 218)
+      ('keys' 0)
+      ('real_keys' 0)
+      ('band' 243)
+   )
+   ('rating' 4)
+   ('song_id' 0)
+)
+"""

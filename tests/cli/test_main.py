@@ -274,3 +274,26 @@ def test_an_export_needs_finished_details(monkeypatch, capsys, project_file, tmp
     arguments = (project_file, tmp_path, "--stems", tmp_path, "--details", details)
     assert run(monkeypatch, "song", "export", *arguments) == 1
     assert "not finished" in capsys.readouterr().err
+
+
+def test_a_con_file_needs_to_know_where_magma_is(monkeypatch, capsys, project_file, tmp_path):
+    settings = EXAMPLE.read_text("utf-8")
+    (tmp_path / "yarg-pipeline.toml").write_text(settings[: settings.index("# Makes CON files")], "utf-8")
+    monkeypatch.chdir(tmp_path)
+    arguments = (project_file, tmp_path, "--stems", tmp_path, "--details", tmp_path / "a.toml")
+    assert run(monkeypatch, "song", "con", *arguments) == 1
+    assert "add [magma]" in capsys.readouterr().err
+
+
+def test_a_new_project_needs_a_template(monkeypatch, capsys, make_clicks, tmp_path):
+    (tmp_path / "yarg-pipeline.toml").write_text(EXAMPLE.read_text("utf-8"), "utf-8")
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "stems").mkdir()
+    make_clicks("stems/drums.wav", [beat / 2 for beat in range(2, 50)], 30)
+    make_clicks("stems/bass.wav", [beat * 2 for beat in range(1, 14)], 30)
+    arguments = ("project", "new", tmp_path / "new.rpp", tmp_path / "stems")
+    assert run(monkeypatch, *arguments) == 1
+    assert "add template to [reaper]" in capsys.readouterr().err
+    (tmp_path / "template.rpp").write_text(PROJECT.replace("stick.wav", "C:/stick.wav"), "utf-8")
+    assert run(monkeypatch, *arguments, "--template", tmp_path / "template.rpp") == 0
+    assert "120.000 BPM" in capsys.readouterr().out

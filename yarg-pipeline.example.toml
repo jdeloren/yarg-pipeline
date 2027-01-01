@@ -32,6 +32,12 @@ makes = ["kick", "snare", "toms", "hi-hat", "ride", "crash"]
 
 [reaper]
 exe = "C:/Program Files/REAPER 7/reaper.exe"
+# template = "C:/Users/you/Documents/Charting template.rpp"     # what `project new` lays new songs out like
+
+# Makes CON files for Rock Band, and only needed for those: Magma C3 Roks Edition and Onyx.
+[magma]
+compiler = "C:/Tools/Magma/MagmaCompilerC3.exe"
+onyx = "C:/Tools/Onyx/onyx.exe"
 
 # Where your own music is. `song details` looks here before it asks to look online, and skips a drive
 # that is not plugged in.

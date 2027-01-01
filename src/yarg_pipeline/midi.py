@@ -4,6 +4,8 @@ from collections.abc import Iterable
 from dataclasses import dataclass, replace
 
 TICKS_PER_BEAT = 480
+# Notes this many ticks apart or closer are played without a strum.
+HOPO_TICKS = 170
 
 # The first of the five playable pitches in each difficulty.
 DIFFICULTY_BASE_PITCH = {"easy": 60, "medium": 72, "hard": 84, "expert": 96}

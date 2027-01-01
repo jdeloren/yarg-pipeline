@@ -27,5 +27,8 @@ class SetupCheck:
         reaper, cli, models = self._settings.reaper.exe, self._settings.uvr.cli, self._settings.models
         yield Requirement(f"REAPER: {reaper}", reaper.is_file())
         yield Requirement(f"UVR command line: {cli}", cli.is_file())
+        if magma := self._settings.magma:
+            yield Requirement(f"Magma compiler: {magma.compiler}", magma.compiler.is_file())
+            yield Requirement(f"Onyx: {magma.onyx}", magma.onyx.is_file())
         for use, model in models.items():
             yield Requirement(f"{use} model: {model.model}", cli.is_file() and Uvr(cli).has_model(model))

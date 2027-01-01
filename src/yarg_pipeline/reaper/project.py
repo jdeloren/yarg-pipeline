@@ -33,6 +33,7 @@ class Project:
     _TEMPO_LINE = "  TEMPO "
     _ENVELOPE_START = "  <TEMPOENVEX"
     _ENVELOPE_END = "  >"
+    _MARKER = "  MARKER "
     _POSITION = "      POSITION "
     _LENGTH = "      LENGTH "
     _MIDI_SOURCE = "<SOURCE MIDI"
@@ -126,8 +127,48 @@ class Project:
         ]
         text = "\n".join(block)
         for guid in set(self._GUID.findall(text)):
-            text = text.replace(guid, f"{{{str(uuid4()).upper()}}}")
+            text = text.replace(guid, self._new_guid())
         self._lines[end:end] = text.splitlines()
+
+    def add_song_track(self, name: str, audio: Path, *, length_s: float, after: str | None) -> None:
+        """Add a track that plays a file from the start of the project, below another track or at the end."""
+        kind = self._SOURCE_TYPES[audio.suffix.lower()]
+        block = [
+            f"{self._TRACK_START} {self._new_guid()}",
+            f'    NAME "{name}"',
+            "    MUTESOLO 0 0 0",
+            f"    TRACKID {self._new_guid()}",
+            "    <ITEM",
+            f"{self._POSITION}0",
+            f"{self._LENGTH}{length_s:.9f}",
+            "      LOOP 0",
+            f"      IGUID {self._new_guid()}",
+            f'      NAME "{audio.name}"',
+            f"      GUID {self._new_guid()}",
+            f"      <SOURCE {kind}",
+            f'        FILE "{audio}"',
+            "      >",
+            "    >",
+            self._TRACK_END,
+        ]
+        at = len(self._lines) - 1 if after is None else self._track_span(after)[1]
+        self._lines[at:at] = block
+
+    def remove_track(self, track: str) -> None:
+        """Take a track out."""
+        del self._lines[slice(*self._track_span(track))]
+
+    def remove_markers(self) -> None:
+        """Take out every marker and region."""
+        self._lines = [line for line in self._lines if not line.startswith(self._MARKER)]
+
+    def move_files(self, track: str, files: Iterable[Path]) -> None:
+        """Have a track's audio items play the same sounds from other places, in order."""
+        for position, file in zip(self._audio_position_lines(track), files, strict=True):
+            source = self._find(lambda line: line.strip().startswith("FILE "), after=position)
+            assert source is not None
+            line = self._lines[source]
+            self._lines[source] = f'{line[: len(line) - len(line.lstrip())]}FILE "{file}"'
 
     def play_audio(self, track: str, audio: Path, *, is_muted: bool) -> None:
         """Make a track's audio items play another file, where the old one was."""
@@ -213,6 +254,11 @@ class Project:
         before = range(self._track_span(track)[0], self._midi_span(track)[0])
         length = max(index for index in before if self._lines[index].startswith(self._LENGTH))
         self._lines[length] = f"{self._LENGTH}{length_s:.9f}"
+
+    @staticmethod
+    def _new_guid() -> str:
+        """Return an identity no other track or item has."""
+        return f"{{{str(uuid4()).upper()}}}"
 
     def _retargeted(self, line: str, name: str, audio: Path, *, is_muted: bool = True) -> str:
         """Return a track's line changed to name and play another file."""

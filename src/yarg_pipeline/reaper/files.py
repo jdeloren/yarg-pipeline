@@ -25,6 +25,15 @@ def require_new_copy(source: Path, target: Path) -> None:
         raise PipelineError("keep the copy beside the original, so its relative audio paths still work")
 
 
+def write_new_project(target: Path, text: str) -> None:
+    """Write a project that names every file by its whole path, so it can go in any folder."""
+    if target.exists():
+        raise PipelineError(f"{target} already exists")
+    if not target.parent.is_dir():
+        raise PipelineError(f"{target.parent} is not a folder")
+    target.write_text(text, encoding=_ENCODING, errors=_KEEP_STRAY_BYTES, newline="\r\n")
+
+
 def write_new_copy(source: Path, target: Path, text: str) -> None:
     """Write a changed copy of a project beside the original."""
     require_new_copy(source, target)

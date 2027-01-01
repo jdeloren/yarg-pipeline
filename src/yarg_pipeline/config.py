@@ -38,9 +38,20 @@ class UvrSettings(Settings):
 
 
 class ReaperSettings(Settings):
-    """Where REAPER is."""
+    """Where REAPER is, and the project that new ones are laid out like.
+
+    Any charting project can be the `template`. Its tracks, plugins and colors are kept, its song is not.
+    """
 
     exe: Path
+    template: Path | None = None
+
+
+class MagmaSettings(Settings):
+    """Where Magma's command line is, and Onyx's, which packs what Magma makes."""
+
+    compiler: Path
+    onyx: Path
 
 
 class LibrarySettings(Settings):
@@ -54,12 +65,14 @@ class Config(Settings):
 
     `usual_stems` are those a song is split into when none are named. `models` are in order of
     preference, for stems that several make. `charter` is the name your charts are usually by.
+    Only CON files need `magma`.
     """
 
     usual_stems: tuple[str, ...]
     uvr: UvrSettings
     models: Mapping[str, SeparationModel]
     reaper: ReaperSettings
+    magma: MagmaSettings | None = None
     library: LibrarySettings = LibrarySettings()
     charter: str | None = None
 

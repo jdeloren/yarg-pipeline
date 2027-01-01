@@ -13,6 +13,7 @@ from yarg_pipeline.charting.profile import load_profile
 from yarg_pipeline.cli.consent import allow_web
 from yarg_pipeline.errors import PipelineError
 from yarg_pipeline.separation.uvr import find_stems
+from yarg_pipeline.workflows.con_maker import ConMaker
 from yarg_pipeline.workflows.exporter import Exporter
 from yarg_pipeline.yarg.song_folder import SongFolder, SongReport
 from yarg_pipeline.yarg.song_sheet import SongSheet
@@ -79,6 +80,28 @@ def export(
     folder, report = exporter.export(songs, find_stems(stems), replace=replace)
     typer.echo(f"written to {folder}")
     show(report)
+
+
+@app.command()
+def con(
+    project: Annotated[Path, typer.Argument(help="The finished project.")],
+    folder: Annotated[Path, typer.Argument(help="The folder to put the CON file in.")],
+    *,
+    stems: Annotated[Path, typer.Option(help="The folder `audio split` made from the song.")],
+    details: Annotated[Path, typer.Option(help="The song's details, from `song details`.")],
+    profile: Annotated[Path | None, typer.Option(help="Its charting choices, to find the first chorus.")] = None,
+    replace: Annotated[bool, typer.Option(help="Write over the file if it is already there.")] = False,
+) -> None:
+    """Make a Rock Band CON file, which YARG loads too. Magma checks the chart by Rock Band's rules."""
+    programs = config.load().magma
+    if programs is None:
+        raise PipelineError("say where Magma and Onyx are: add [magma] to yarg-pipeline.toml")
+    maker = ConMaker(project, SongSheet(details).read(), load_profile(profile).song, programs)
+    typer.echo("compiling with Magma, which takes about a minute")
+    target, remarks = maker.make(folder, find_stems(stems), replace=replace)
+    for remark in remarks:
+        typer.echo(f"Magma: {remark}")
+    typer.echo(f"written to {target}")
 
 
 def show(report: SongReport) -> None:

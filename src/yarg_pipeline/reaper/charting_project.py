@@ -3,11 +3,14 @@
 import re
 from collections.abc import Callable, Container, Iterable, Mapping
 from functools import partial
+from math import ceil
 from pathlib import Path
+
+import soundfile as sf
 
 from yarg_pipeline.errors import PipelineError
 from yarg_pipeline.midi import DIFFICULTY_BASE_PITCH, LANES_PER_DIFFICULTY, Note
-from yarg_pipeline.reaper.files import read_project, write_new_copy
+from yarg_pipeline.reaper.files import read_project, write_new_copy, write_new_project
 from yarg_pipeline.reaper.midi_export import MidiExport
 from yarg_pipeline.reaper.project import Project
 from yarg_pipeline.reaper.tempo_map import TempoMap
@@ -16,6 +19,7 @@ from yarg_pipeline.reaper.tempo_map import TempoMap
 class ChartingProject:
     """A charting project read from a file, changed in memory and saved as a new copy."""
 
+    _PART = "PART "
     _BEAT_TRACK = "BEAT"
     _EVENTS_TRACK = "EVENTS"
     _COUNT_IN_TRACK = "COUNTIN"
@@ -96,6 +100,27 @@ class ChartingProject:
         for track in (*self.charted_parts, *(name for name in self._SHOW_TRACKS if name in self.parts)):
             export.add(track, self._project.midi_lines(track), end_beat=end_beat)
         export.save(target)
+
+    def begin_song(self, stems: Mapping[str, Path], *, bpm: float, first_beat_s: float) -> None:
+        """Make this the start of another song: its stems at its tempo, and nothing charted.
+
+        Each stem goes below the part named after it, and the rest below those. `first_beat_s` is when the
+        first bar starts in the song's own time.
+        """
+        for track in self.stem_tracks:
+            self._project.remove_track(track)
+        self._project.remove_markers()
+        length_s = min(sf.info(audio).duration for audio in stems.values())
+        below = None
+        for name, audio in stems.items():
+            part = f"{self._PART}{name.upper()}"
+            below = part if part in self.parts else below
+            self._project.add_song_track(name.upper(), audio.resolve(), length_s=length_s, after=below)
+            below = name.upper()
+        self.set_steady_tempo(bpm, first_beat_s=first_beat_s)
+        for track in self.parts:
+            self._project.replace_notes(track, [], length_s=self.length_s)
+        self.rebuild_beat_track(length_s=self.length_s)
 
     def set_steady_tempo(self, bpm: float, *, first_beat_s: float) -> None:
         """Give the project one tempo, moving its stems and count-in onto the beat.
@@ -208,6 +233,14 @@ class ChartingProject:
         self.rebuild_beat_track(length_s=start_s + end_s)
         self.end_together(end_s)
 
+    def finish_beat_track(self) -> None:
+        """Carry the beat track on to the last beat of the song, leaving its other beats alone."""
+        if self._BEAT_TRACK not in self.parts:
+            return
+        marked = [note.beat for note in self.notes(self._BEAT_TRACK)]
+        missing = range(int(max(marked, default=-1)) + 1, ceil(self.tempo_map.beat_at(self.length_s)))
+        self._project.add_notes(self._BEAT_TRACK, [self._beat_note(beat) for beat in missing], instead_of=())
+
     def end_together(self, end_s: float | None = None) -> None:
         """End every track when the song does, after `end_s` or else with its audio."""
         length_s = min(end_s or float("inf"), *(self._project.audio_length_s(track) for track in self.stem_tracks))
@@ -220,8 +253,14 @@ class ChartingProject:
         """Write a downbeat to start each bar and an upbeat on every other beat, if there is a beat track."""
         if self._BEAT_TRACK not in self._project.track_names:
             return
-        notes = [self._beat_note(beat) for beat in range(int(self.tempo_map.beat_at(length_s)))]
+        notes = [self._beat_note(beat) for beat in range(ceil(self.tempo_map.beat_at(length_s)))]
         self._project.replace_notes(self._BEAT_TRACK, notes, length_s=length_s)
+
+    def save_new(self, target: Path) -> None:
+        """Write the project as a new file in any folder, its count-in played from where it is now."""
+        if count_in := self.count_in:
+            self._project.move_files(self._COUNT_IN_TRACK, [sound.resolve() for _, sound in count_in])
+        write_new_project(target, self._project.text)
 
     def save_copy(self, target: Path) -> None:
         """Write the project as a new file beside the one it was read from."""

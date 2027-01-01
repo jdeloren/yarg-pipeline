@@ -35,6 +35,7 @@ it **(checked: import-linter)**.
 | 1 | `cli` | Arguments, printing and exit codes, one module per command group. Nothing else |
 | 2 | `workflows` | Whole jobs that join the packages below |
 | 3 | `charting` | What to play: detection to notes, snapping, profiles |
+| 3 | `magma` | CON files: what Magma and Onyx take and make |
 | 4 | `audio` | Reading sound: hits and tempo |
 | 4 | `separation` | UVR |
 | 4 | `transcription` | Which notes a stem plays |
@@ -103,6 +104,7 @@ Each fact has one home, and the others link to it.
 | Document | Holds |
 | -- | -- |
 | `README.md` | What this is, how to set it up and every command |
+| `docs/MAGMA.md` | How CON files are made, and what Magma and Onyx need |
 | `docs/CHARTING.md` | How each instrument is charted, the rules, and what each setting does |
 | `profiles/default.toml` | The default of every setting **(checked: it matches the code)** |
 | `docs/CONVENTIONS.md` | How the code is written |
