@@ -40,10 +40,10 @@ preview. The YARG wiki lists Encore Vocal Preview and ProKeysPreview.
    named.
 4. **Tempo map.** A steady tempo can be refined from a rough guess. Still to do: finding it unaided,
    and mapping songs that drift, such as *Stay*.
-5. **Draft notes.** Expert drums work through `audio kit` and `chart drums`. Scored against the
-   hand-made *Stay* chart (50 ms tolerance, after removing a constant 120 ms offset) F-scores are
-   kick 0.73, snare 0.67, yellow 0.51, blue 0.11, green 0.07, so cymbal and tom lanes need work.
-   Bass and guitar come next and need a step mapping pitches to frets.
+5. **Draft notes.** Expert drums work through `audio split --from drums` and `chart drums`. Scored
+   against the hand-made *Stay* chart (50 ms tolerance, after removing a constant 120 ms offset)
+   F-scores are kick 0.73, snare 0.67, yellow 0.51, blue 0.11, green 0.07, so cymbal and tom lanes
+   need work. Bass and guitar come next and need a step mapping pitches to frets.
 6. **Difficulty reductions.** Hard, Medium and Easy from Expert, by rules per instrument, with how
    much to thin set by the profile.
 7. **Energy phrases.** See below.

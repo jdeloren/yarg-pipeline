@@ -28,8 +28,9 @@ Run each as `uv run yarg-pipeline <command>`; add `--help` for its options.
 | Command | What it does |
 | -- | -- |
 | `doctor` | Checks that UVR, the separation models and REAPER are installed |
-| `audio stems <song> <new folder>` | Splits a song into `drums.wav`, `bass.wav`, `guitar.wav` and so on |
-| `audio kit <drum stem> <new folder>` | Splits a drum stem into kick, snare, toms, hi-hat, ride and crash |
+| `audio split <song> <new folder> [--stems bass,guitar]` | Splits a song into the stems named, or the usual ones |
+| `audio split <drum stem> <new folder> --from drums` | Splits a drum stem into kick, snare, toms, hi-hat, ride and crash |
+| `audio install-model <.ckpt> <.yaml> <models folder>` | Adds a downloaded separation model to a folder UVR can use |
 | `audio notes <stem> <new .json>` | Lists the notes in a stem of one pitched instrument, with [Basic Pitch](https://github.com/spotify/basic-pitch) |
 | `project migrate <old .rpp>` | Makes a `(Reaper 7)` copy of a REAPER 4 project without its dead plugins and paths |
 | `chart drums <project> <new project> --stem <drum stem> --kit <kit folder>` | Drafts Expert pro drums into a copy of a project |
@@ -37,7 +38,8 @@ Run each as `uv run yarg-pipeline <command>`; add `--help` for its options.
 | `project add-stem <project> <new project> <stem> <name>` | Adds a stem to a copy of a project, on a muted track |
 | `song check <song folder>` | Finds missing difficulties, details and audio, or a chart longer than the song |
 
-Choose the separation models in `yarg-pipeline.toml`; any model UVR 6 has installed works.
+Choose the separation models in `yarg-pipeline.toml`, and which stems each makes; any model UVR 6
+can run works. A new kind of stem needs a model and its settings, not new code.
 
 `chart drums --bpm 164` refines a rough tempo against the whole song, rebuilds the tempo map and
 snaps notes to the grid. It refuses if the song does not hold one tempo. Without `--bpm` the

@@ -1,19 +1,33 @@
 # Copy to yarg-pipeline.toml (git-ignored) and adjust for your machine.
+usual_stems = ["vocals", "drums", "bass", "guitar", "piano", "other"]   # a song split without --stems
+
 [uvr]
 cli = "C:/Tools/Ultimate Vocal Remover/Ultimate Vocal Remover 6/UVR_CLI.exe"
 
-# Any model UVR 6 can run works here. List what is installed with:
+# Any model UVR 6 can run works here, under any name. List what is installed with:
 #   UVR_CLI.exe --models-dir <folder> list-models
+# Add a downloaded one with: yarg-pipeline audio install-model
+# `makes` is the stems wanted from it. Where several make one, the first listed here is used.
+# `starts_from` is "song" unless given.
 
-[models.stems]   # full song -> instruments
+# [models.strings]
+# models_dir = "C:/Users/you/UVR Models"
+# method = "mdx"
+# model = "strings.ckpt"
+# makes = ["strings"]
+
+[models.song]
 models_dir = "C:/Tools/Ultimate Vocal Remover/Ultimate Vocal Remover/models"
 method = "demucs"
 model = "v4 | htdemucs_6s"
+makes = ["vocals", "drums", "bass", "guitar", "piano", "other"]
 
-[models.kit]     # drum stem -> kick, snare, toms, hi-hat, ride, crash
+[models.kit]
 models_dir = "C:/Tools/Ultimate Vocal Remover/Ultimate Vocal Remover 6/models"
 method = "mdx"
 model = "DrumSep-Aufr33-Jarredou"
+starts_from = "drums"
+makes = ["kick", "snare", "toms", "hi-hat", "ride", "crash"]
 
 [reaper]
 exe = "C:/Program Files/REAPER 7/reaper.exe"

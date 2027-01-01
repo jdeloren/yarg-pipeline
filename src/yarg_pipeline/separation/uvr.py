@@ -1,7 +1,9 @@
 """Splits audio into stems with UVR 6's command line."""
 
 import re
+import shutil
 import subprocess
+import tempfile
 from pathlib import Path
 
 from yarg_pipeline.config import SeparationModel
@@ -13,6 +15,8 @@ class Uvr:
 
     # UVR names its files "1_<song>_(Drums).wav".
     _STEM_SUFFIX = re.compile(r"_\((?P<stem>[^()]+)\)$")
+    # UVR does not find files whose names use some scripts, so it gets a copy with this name.
+    _PLAIN_NAME = "audio"
     # Separated stems can peak above full scale; float keeps them unclipped.
     _UNCLIPPED_WAV = "wav_type_set=32-bit Float"
 
@@ -27,7 +31,9 @@ class Uvr:
         if out.exists() and any(out.iterdir()):
             raise PipelineError(f"{out} is not empty; choose a new folder")
         out.mkdir(parents=True, exist_ok=True)
-        self._run(self._separate_command(model, audio.resolve(), out.resolve()))
+        with tempfile.TemporaryDirectory() as plain:
+            copy = shutil.copyfile(audio, Path(plain) / f"{self._PLAIN_NAME}{audio.suffix}")
+            self._run(self._separate_command(model, copy, out.resolve()))
         for file in sorted(out.glob("*.wav")):
             if match := self._STEM_SUFFIX.search(file.stem):
                 file.rename(out / f"{match['stem'].lower()}.wav")

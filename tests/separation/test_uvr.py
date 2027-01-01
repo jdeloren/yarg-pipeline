@@ -8,7 +8,7 @@ from yarg_pipeline.errors import PipelineError
 from yarg_pipeline.separation.uvr import Uvr
 
 CLI = Path("uvr.exe")
-MODEL = SeparationModel(models_dir=Path("models"), method="demucs", model="v4 | htdemucs_6s")
+MODEL = SeparationModel(models_dir=Path("models"), method="demucs", model="v4 | htdemucs_6s", makes=("drums",))
 
 
 def test_stems_are_renamed_and_never_overwritten(tmp_path, monkeypatch):
@@ -17,8 +17,9 @@ def test_stems_are_renamed_and_never_overwritten(tmp_path, monkeypatch):
 
     def write_stems(command, check):
         assert command[command.index("--model") + 1] == MODEL.model
-        (out / "1_Stay (エア)_(Drums).wav").touch()
-        (out / "1_Stay (エア)_(Hi-Hat).wav").touch()
+        assert Path(command[-1]).name == "audio.flac"
+        (out / "1_audio_(Drums).wav").touch()
+        (out / "1_audio_(Hi-Hat).wav").touch()
 
     monkeypatch.setattr(subprocess, "run", write_stems)
     assert Uvr(CLI).separate(MODEL, song, out) == {"drums": out / "drums.wav", "hi-hat": out / "hi-hat.wav"}

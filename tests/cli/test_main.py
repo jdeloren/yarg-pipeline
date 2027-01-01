@@ -46,12 +46,31 @@ def test_drums_are_drafted_from_a_kit_folder(monkeypatch, capsys, project_file, 
     assert "2 hits written" in capsys.readouterr().out
 
 
-def test_each_split_uses_its_own_model(monkeypatch):
-    used = []
-    monkeypatch.setattr(Uvr, "separate", lambda uvr, model, audio, out: used.append(model.method) or {"kick": out})
-    assert run(monkeypatch, "--config", EXAMPLE, "audio", "stems", "a.flac", "out") == 0
-    assert run(monkeypatch, "--config", EXAMPLE, "audio", "kit", "a.flac", "out") == 0
-    assert used == ["demucs", "mdx"]
+def test_a_split_makes_the_stems_named_or_the_usual_ones(monkeypatch, capsys, tmp_path):
+    def separate(uvr, model, audio, out):
+        out.mkdir()
+        for stem in model.makes:
+            (out / f"{stem}.wav").touch()
+        return {stem: out / f"{stem}.wav" for stem in model.makes}
+
+    monkeypatch.setattr(Uvr, "separate", separate)
+    song = tmp_path / "a.flac"
+    song.touch()
+    for name, options in {"some": ["--stems", "Bass, kick"], "all": [], "kit": ["--from", "drums"]}.items():
+        assert run(monkeypatch, "--config", EXAMPLE, "audio", "split", song, tmp_path / name, *options) == 0
+    made = {name: {path.stem for path in (tmp_path / name).iterdir()} for name in ("some", "all", "kit")}
+    assert made == {
+        "some": {"bass", "kick"},
+        "all": {"vocals", "drums", "bass", "guitar", "piano", "other"},
+        "kit": {"kick", "snare", "toms", "hi-hat", "ride", "crash"},
+    }
+
+
+def test_an_installed_model_is_shown_as_settings(monkeypatch, capsys, tmp_path):
+    (tmp_path / "a.ckpt").touch()
+    (tmp_path / "a.yaml").touch()
+    assert run(monkeypatch, "audio", "install-model", tmp_path / "a.ckpt", tmp_path / "a.yaml", tmp_path / "m") == 0
+    assert 'model = "a.ckpt"' in capsys.readouterr().out
 
 
 def test_doctor_exits_1_when_something_is_missing(monkeypatch, capsys, tmp_path):

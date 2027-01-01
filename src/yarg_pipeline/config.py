@@ -1,6 +1,7 @@
 """Machine-specific settings, read from yarg-pipeline.toml."""
 
 import tomllib
+from collections.abc import Mapping
 from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict, ValidationError
@@ -18,11 +19,16 @@ class Settings(BaseModel):
 
 
 class SeparationModel(Settings):
-    """A model UVR can run, and the folder it is installed in."""
+    """A model UVR can run, the folder it is installed in, and what it makes from what.
+
+    `makes` lists the stems wanted from it, and `starts_from` is the stem it splits, or "song".
+    """
 
     models_dir: Path
     method: str
     model: str
+    makes: tuple[str, ...]
+    starts_from: str = "song"
 
 
 class UvrSettings(Settings):
@@ -37,18 +43,16 @@ class ReaperSettings(Settings):
     exe: Path
 
 
-class ModelSettings(Settings):
-    """The model used for each kind of split."""
-
-    stems: SeparationModel
-    kit: SeparationModel
-
-
 class Config(Settings):
-    """Everything in the settings file."""
+    """Everything in the settings file.
 
+    `usual_stems` are those a song is split into when none are named. `models` are in order of
+    preference, for stems that several make.
+    """
+
+    usual_stems: tuple[str, ...]
     uvr: UvrSettings
-    models: ModelSettings
+    models: Mapping[str, SeparationModel]
     reaper: ReaperSettings
 
 

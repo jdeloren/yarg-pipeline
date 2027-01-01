@@ -9,7 +9,7 @@ EXAMPLE = Path(__file__).parents[1] / "yarg-pipeline.example.toml"
 
 
 def test_the_example_settings_load():
-    assert load(EXAMPLE).models.kit.method == "mdx"
+    assert load(EXAMPLE).models["kit"].starts_from == "drums"
 
 
 def test_missing_or_misspelled_settings_are_refused(tmp_path):

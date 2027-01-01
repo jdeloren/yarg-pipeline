@@ -27,7 +27,7 @@ def drums(
     out: Annotated[Path, typer.Argument(help="The new project, in the same folder.")],
     *,
     stem: Annotated[Path, typer.Option(help="The drum stem.")],
-    kit: Annotated[Path, typer.Option(help="The folder `audio kit` made from it.")],
+    kit: Annotated[Path, typer.Option(help="The folder `audio split --from drums` made from it.")],
     bpm: Annotated[
         float | None,
         typer.Option(help="A steady song's rough tempo, to rebuild the tempo map. Leave out to keep the map."),
