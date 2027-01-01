@@ -41,6 +41,33 @@ beside it **(checked: import-linter)**.
   a thin command in `cli`.
 - **Tests mirror the packages** under `tests/`, and make their own sounds and projects.
 
+## Structure
+
+- **One main class per file, and the file is named after it:** `DrumPart` is in `drum_part.py`. Small
+  records it takes or returns may sit with it.
+- **Behaviour lives with the data it is about.** When a function's first argument is a `Project`, and it
+  answers a question about that project, it belongs on the project: `project.song_start_s`, not
+  `song_start_s(project)`.
+- **No private functions at file level (checked).** A leading underscore means "internal to this class",
+  so it goes only on a class's methods, attributes and constants. A helper that fits no class is a sign
+  that a class is missing.
+- **A plain function is fine** when it is public and keeps no state, such as `snap(beats, divisions)`.
+- **A class's constants are on the class.** One that several classes use stands at the top of the file.
+- **Order inside a class:** constants, `__init__`, properties, public methods, private methods.
+- **A property answers** (`song_start_s`, `stem_tracks`) and **a method acts** (`save_copy`,
+  `set_steady_tempo`). One that returns a changed copy is named for the result: `snapped`, `delayed`.
+- **A dataclass is a value.** Its methods may answer questions about its own data or return a changed
+  copy. It never reads or writes files, or runs a job.
+- **Anything that does work is a normal class, named for what it does:** `Drafter`.
+- **One worker, many kinds of thing to work on.** What differs between instruments lives in the
+  instrument, behind the `Instrument` protocol. `Drafter` never asks which one it has, so a new
+  instrument is a new class and no change to the drafter.
+- **Something made in stages is built:** create the `Drafter`, `add` each instrument, then `save`.
+- **Wrap, don't inherit.** `ChartingProject` holds a `Project`; it is not a kind of one.
+
+`workflows/drafter.py`, `charting/instrument.py`, `charting/drums.py`, `charting/drum_part.py` and
+`reaper/charting_project.py` are the example to follow. Files from before this standard are listed in `tests/test_structure.py` until they are converted.
+
 ## Code
 
 - **Ruff** formats and lints at 120 columns; **mypy** is strict **(checked)**.
@@ -50,8 +77,7 @@ beside it **(checked: import-linter)**.
 - **At most 6 arguments, 4 positional; complexity 12 (checked).** Values that travel together are
   a frozen dataclass.
 - **Settings read from a file are Pydantic models** that refuse unknown keys.
-- **Constants** stand at the top of their module. A number that is taste goes in the chart
-  profile; one that is fact stays a constant.
+- **A number that is taste goes in the chart profile;** one that is fact is a constant.
 - **Libraries raise `PipelineError`** with a message a person can act on. Only `cli/main.py`
   turns it into an exit code: 0 done, 1 failed, 2 misused.
 - **Never change a user's project in place.** Write a new copy beside it.

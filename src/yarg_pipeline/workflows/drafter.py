@@ -1,0 +1,57 @@
+"""Builds a charted copy of a REAPER project, one instrument at a time."""
+
+from pathlib import Path
+
+from yarg_pipeline.audio.tempo import SteadyTempo
+from yarg_pipeline.charting.instrument import Instrument
+from yarg_pipeline.errors import PipelineError
+from yarg_pipeline.reaper.charting_project import ChartingProject
+from yarg_pipeline.reaper.files import require_new_copy
+
+
+class Drafter:
+    """Builds a charted copy of a project: add each instrument, then save.
+
+    With a steady tempo, the copy's stems line up with the beat and its notes snap to the grid. Without
+    one the project's tempo map is kept, and each note goes at the exact time it is played.
+    """
+
+    _TAIL_S = 4
+    _MAX_DRIFT_S = 0.03
+
+    def __init__(self, source: Path, target: Path, tempo: SteadyTempo | None = None) -> None:
+        """Open a project to copy, refusing a tempo the song does not hold."""
+        require_new_copy(source, target)
+        self._target = target
+        self._project = ChartingProject(source)
+        self._is_on_grid = tempo is not None
+        self._length_s = 0.0
+        if tempo:
+            self._require_steady(tempo)
+            self._project.set_steady_tempo(tempo.bpm, first_beat_s=tempo.first_beat_s)
+
+    def add(self, instrument: Instrument) -> int:
+        """Chart an instrument, and return how many times it is struck."""
+        part = instrument.listen().delayed(self._project.song_start_s)
+        length_s = part.end_s + self._TAIL_S
+        if self._is_on_grid:
+            part = part.snapped(self._project.tempo_map, instrument.grid_divisions)
+        self._project.replace_part(instrument.track, part.notes(self._project.tempo_map), length_s=length_s)
+        self._length_s = max(self._length_s, length_s)
+        return len(part)
+
+    def save(self) -> None:
+        """Write the copy, its beat track as long as its longest part."""
+        if not self._length_s:
+            raise PipelineError("add an instrument before saving")
+        if self._is_on_grid:
+            self._project.rebuild_beat_track(length_s=self._length_s)
+        self._project.save_copy(self._target)
+
+    def _require_steady(self, tempo: SteadyTempo) -> None:
+        """Refuse a tempo the song strays too far from."""
+        if tempo.worst_drift_s > self._MAX_DRIFT_S:
+            raise PipelineError(
+                f"the song drifts {tempo.worst_drift_s * 1000:.0f} ms from a steady {tempo.bpm:.2f} BPM; "
+                "leave out the tempo to keep the project's own tempo map"
+            )

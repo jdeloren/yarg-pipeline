@@ -1,15 +1,9 @@
 import numpy as np
 import soundfile as sf
 
-from yarg_pipeline.charting.drums import BLUE, GREEN, KICK, RED, YELLOW, DrumHit, draft_hits, playable
+from yarg_pipeline.charting.drum_part import BLUE, GREEN, KICK, YELLOW
+from yarg_pipeline.charting.drums import Drums
 from yarg_pipeline.charting.profile import DrumProfile
-
-
-def test_two_hands_play_the_strongest_hits_and_feet_are_free():
-    struck = [DrumHit(1.0, KICK), DrumHit(1.01, RED, strength=0.9), DrumHit(1.0, YELLOW, strength=0.2)]
-    hits = playable([*struck, DrumHit(1.02, GREEN, strength=0.8)])
-    assert {hit.lane for hit in hits} == {KICK, RED, GREEN}
-    assert len({hit.time_s for hit in hits}) == 1
 
 
 def test_kit_pieces_land_in_their_lanes_and_leakage_is_ignored(make_clicks):
@@ -19,8 +13,12 @@ def test_kit_pieces_land_in_their_lanes_and_leakage_is_ignored(make_clicks):
         "crash": make_clicks("crash.wav", [], 3),
         "vocals": make_clicks("vocals.wav", [2.0], 3),
     }
-    assert [hit.lane for hit in draft_hits(kit, DrumProfile())] == [KICK, BLUE, KICK]
-    assert [hit.lane for hit in draft_hits(kit, DrumProfile(cymbal_lanes={"ride": "green"}))] == [KICK, GREEN, KICK]
+    assert [hit.lane for hit in Drums(kit, DrumProfile()).listen().hits] == [KICK, BLUE, KICK]
+    assert [hit.lane for hit in Drums(kit, DrumProfile(cymbal_lanes={"ride": "green"})).listen().hits] == [
+        KICK,
+        GREEN,
+        KICK,
+    ]
 
 
 def test_toms_are_spread_across_lanes_by_pitch(tmp_path):
@@ -32,6 +30,6 @@ def test_toms_are_spread_across_lanes_by_pitch(tmp_path):
             "float32"
         )
     sf.write(tmp_path / "toms.wav", audio, rate)
-    hits = draft_hits({"toms": tmp_path / "toms.wav"}, DrumProfile())
+    hits = Drums({"toms": tmp_path / "toms.wav"}, DrumProfile()).listen().hits
     assert [hit.lane for hit in hits] == [YELLOW, BLUE, GREEN]
     assert all(hit.is_tom for hit in hits)

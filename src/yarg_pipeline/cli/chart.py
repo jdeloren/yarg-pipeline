@@ -5,9 +5,11 @@ from typing import Annotated
 
 import typer
 
+from yarg_pipeline.audio.tempo import steady_tempo
+from yarg_pipeline.charting.drums import Drums
 from yarg_pipeline.charting.profile import load_profile
 from yarg_pipeline.separation.uvr import find_stems
-from yarg_pipeline.workflows.drum_draft import DrumDraftRequest, draft_drums
+from yarg_pipeline.workflows.drafter import Drafter
 
 app = typer.Typer(help="Draft notes into a copy of a project.", no_args_is_help=True)
 
@@ -31,7 +33,10 @@ def drums(
     profile: Annotated[Path | None, typer.Option(help="A file of charting choices. Leave out for the default.")] = None,
 ) -> None:
     """Draft Expert pro drums."""
-    draft = draft_drums(DrumDraftRequest(project, out, stem, find_stems(kit), bpm, load_profile(profile).drums))
-    if draft.tempo:
-        typer.echo(f"tempo {draft.tempo.bpm:.3f} BPM, within {draft.tempo.worst_drift_s * 1000:.0f} ms throughout")
-    typer.echo(f"{draft.hit_count} hits written to {out}")
+    tempo = None if bpm is None else steady_tempo(stem, bpm)
+    drafter = Drafter(project, out, tempo)
+    hit_count = drafter.add(Drums(find_stems(kit), load_profile(profile).drums))
+    drafter.save()
+    if tempo:
+        typer.echo(f"tempo {tempo.bpm:.3f} BPM, within {tempo.worst_drift_s * 1000:.0f} ms throughout")
+    typer.echo(f"{hit_count} hits written to {out}")
