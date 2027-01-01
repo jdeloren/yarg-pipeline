@@ -81,8 +81,8 @@ it **(checked: import-linter)**.
 - **Names say what a thing is**, with units where a number has one: `min_gap_s`, `length_beats`.
 - **Every public function has a docstring** saying what it does **(checked)**. A step that needs a
   comment inside a function becomes a named function instead.
-- **At most 6 arguments, 4 positional; complexity 12 (checked).** Values that travel together are a
-  frozen dataclass.
+- **At most 6 arguments, 4 positional; complexity 12 (checked). Commands may have more options.**
+  Values that travel together are a frozen dataclass.
 - **Settings read from a file are Pydantic models** that refuse unknown keys.
 - **A number you would change for a song, by taste or for its recording, goes in the chart
   profile.** It has a default, a line in `profiles/default.toml` and a docstring saying what it

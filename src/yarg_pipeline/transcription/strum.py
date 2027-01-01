@@ -15,7 +15,8 @@ FIFTH = 7
 class Strum:
     """Pitches struck together, lowest first, with the strength of the strongest from 0 to 1.
 
-    `chord` is the chord it is part of, or None for a strum of a riff.
+    `chord` is the chord it is part of, or None for a strum of a riff. `force_db` is how much harder it is
+    hit than is usual around it.
     """
 
     start_s: float
@@ -23,6 +24,7 @@ class Strum:
     pitches: tuple[int, ...]
     strength: float
     chord: Chord | None = None
+    force_db: float = 0.0
 
     @classmethod
     def of(cls, notes: Sequence[PlayedNote]) -> "Strum":

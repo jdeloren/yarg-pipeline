@@ -45,7 +45,7 @@ preview. The YARG wiki lists Encore Vocal Preview and ProKeysPreview.
    F-scores are kick 0.73, snare 0.67, yellow 0.51, blue 0.11, green 0.07, so cymbal and tom lanes
    need work. Bass and guitar come next and need a step mapping pitches to frets.
 6. **Difficulty reductions.** Hard, Medium and Easy from Expert, by rules per instrument, with how
-   much to thin set by the profile.
+   much to thin set by the profile. Comes before energy phrases. See below.
 7. **Energy phrases.** See below.
 8. **Export.** Render stems to Ogg, write `song.ini`, assemble the folder and run `song check`.
 
@@ -77,6 +77,20 @@ Next after drums. Decided so far:
   fretted. Power chords on electric should do the same. Where that is a pain to play, keep the
   chords and every strum, and move the hand less: do not drop to single notes. How pitches and
   chords become lanes will change as it is tried, so the mapping is a profile choice.
+- **Feel belongs to the whole song, not a section.** Where a recording can be charted more than one
+  way, the choice is a setting for the song. Draft each and play them. The first is `light_strums`.
+
+## Difficulty reductions
+
+For guitar, decided so far:
+
+- **Easy** uses green, red and yellow only. **Medium** adds blue, never orange. **Hard** uses all
+  five.
+- **Hard** keeps most notes. Steady rhythmic runs stay, as they are easy to play. It may gloss over
+  hammer-ons, pull-offs and other details, and simplify chord changes that are hard to reach.
+- **Which notes Medium and Easy drop** is a matter of feel, still to be worked out and tried.
+
+Energy phrases come after this, as they have to sit on notes that every difficulty keeps.
 
 ## Charting profiles
 

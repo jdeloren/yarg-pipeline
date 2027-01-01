@@ -6,6 +6,7 @@ from typing import ClassVar
 
 from yarg_pipeline.charting.fret_mapper import FretMapper
 from yarg_pipeline.charting.grid import Grid
+from yarg_pipeline.charting.strum_feel import StrumFeel
 from yarg_pipeline.midi import DIFFICULTY_BASE_PITCH, Note
 from yarg_pipeline.reaper.tempo_map import TempoMap
 from yarg_pipeline.transcription.strum import Strum
@@ -19,6 +20,7 @@ class GuitarPart:
     most_per_s: int = 6
     min_sustain_beats: float = 0.75
     mapper: FretMapper = field(default_factory=FretMapper)
+    feel: StrumFeel = field(default_factory=StrumFeel)
 
     _SHORT_BEATS: ClassVar[float] = 1 / 8
 
@@ -58,7 +60,7 @@ class GuitarPart:
         """Return the part as Expert notes, each held only while it sounds and nothing follows."""
         beats = [tempo_map.beat_at(strum.start_s) for strum in self.strums]
         ends = [tempo_map.beat_at(strum.end_s) for strum in self.strums]
-        frets = self.mapper.frets(self.strums, beats)
+        frets = self.feel.charted(self.strums, beats, self.mapper.frets(self.strums, beats))
         nexts = [*beats[1:], float("inf")]
         return [
             Note(beat, DIFFICULTY_BASE_PITCH["expert"] + lane, self._length(beat, end, following))

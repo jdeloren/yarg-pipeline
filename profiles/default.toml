@@ -35,6 +35,7 @@ crash = "green"
 [guitar]
 sensitivity = 0.4               # 0 to 1; lower charts notes the detector is less sure of
 max_below_usual_db = 20         # strums this much quieter than the usual one are left out
+min_stroke_db = 1               # how much louder a strum must make the stem; 0 keeps every one heard
 min_lead_db = -3                # how much louder than a leaking instrument a note must be
 heard_late_s = 0.025            # how late the detector hears a note, against the song's beat
 together_s = 0.05               # notes closer than this are one strum
@@ -46,7 +47,26 @@ min_brush_share = 0.62          # 0 to 1; lower charts lighter strokes between s
 chord_change_cost = 0.3         # how different strums must sound to be a new chord; higher changes less
 chord_likeness = 0.75           # 0 to 1; how alike two stretches must sound to be the same chord
 chord_share = 0.3               # 0 to 1; raise it if single-note riffs are charted as chords
+lane_hold = 0.35                # low: single notes follow each step; high: a pitch keeps its lane
+lane_range_beats = 16           # how far around a note the music sets its range of lanes
+light_strums = "full"           # the feel of the whole song: "full" charts light strums like the rest,
+                                # "two_notes" leaves their lowest note out
+light_strum_db = 1.5            # how much softer than usual a light strum is
 most_strums_per_s = 6           # the weakest strums beyond this are left out
+grid_divisions = [3, 4, 6, 8]
+
+[bass]                          # each means what it does for guitar
+sensitivity = 0.4
+max_below_usual_db = 20
+min_stroke_db = 1
+heard_late_s = 0
+together_s = 0.08
+min_repick_db = 19
+fastest_picking_s = 0.11
+min_sustain_beats = 0.75
+most_notes_per_s = 6
+lane_hold = 2                   # higher than for guitar, as a bass repeats its riffs
+lane_range_beats = 32
 grid_divisions = [3, 4, 6, 8]
 
 [vocals]

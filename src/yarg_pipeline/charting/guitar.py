@@ -4,9 +4,11 @@ from collections.abc import Sequence
 from dataclasses import replace
 from pathlib import Path
 
+from yarg_pipeline.charting.fret_mapper import FretMapper
 from yarg_pipeline.charting.grid import Grid
 from yarg_pipeline.charting.guitar_part import GuitarPart
 from yarg_pipeline.charting.profile import GuitarProfile, Section
+from yarg_pipeline.charting.strum_feel import StrumFeel
 from yarg_pipeline.errors import PipelineError
 from yarg_pipeline.transcription.bleed_filter import BleedFilter
 from yarg_pipeline.transcription.brush_filter import BrushFilter
@@ -14,8 +16,10 @@ from yarg_pipeline.transcription.chord_finder import ChordFinder
 from yarg_pipeline.transcription.notes import PlayedNote
 from yarg_pipeline.transcription.quiet_gate import QuietGate
 from yarg_pipeline.transcription.repick_listener import RepickListener
+from yarg_pipeline.transcription.stroke_filter import StrokeFilter
 from yarg_pipeline.transcription.strum import Strum
 from yarg_pipeline.transcription.strum_listener import StrumListener
+from yarg_pipeline.transcription.strum_weigher import StrumWeigher
 
 
 class Guitar:
@@ -56,7 +60,10 @@ class Guitar:
         strums = self._strums(notes)
         if not strums:
             raise PipelineError("no guitar strums found")
-        return GuitarPart(tuple(strums), profile.most_strums_per_s, profile.min_sustain_beats).playable()
+        feel = StrumFeel(profile.light_strums, profile.light_strum_db)
+        weighed = tuple(StrumWeigher(self._stem).weighed(strums))
+        mapper = FretMapper(anchor_cost=profile.lane_hold, window_beats=profile.lane_range_beats)
+        return GuitarPart(weighed, profile.most_strums_per_s, profile.min_sustain_beats, mapper, feel).playable()
 
     def _strums(self, notes: Sequence[PlayedNote]) -> list[Strum]:
         """Return the notes as strums at the time they were played, with any strokes the detector missed."""
@@ -102,4 +109,5 @@ class Guitar:
             min_share=profile.min_brush_share, chord_share=profile.chord_share, same_stroke_s=profile.fastest_picking_s
         )
         sure = [note for note in notes if note.strength >= profile.sensitivity]
-        return brushes.passed(gate.passed(listener.listen(sure)), notes)
+        strokes = StrokeFilter(self._stem, min_stroke_db=profile.min_stroke_db)
+        return strokes.passed(brushes.passed(gate.passed(listener.listen(sure)), notes))

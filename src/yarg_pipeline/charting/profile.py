@@ -10,6 +10,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
+from yarg_pipeline.charting.strum_feel import LightStrums
 from yarg_pipeline.errors import PipelineError
 
 KitPiece = Literal["kick", "snare", "toms", "hi-hat", "ride", "crash"]
@@ -91,8 +92,9 @@ class GuitarProfile(Choices):
     """How guitar is charted.
 
     `sensitivity` is how sure the note detector must be of a note. Strums more than `max_below_usual_db`
-    quieter than the song's usual one are left out. `min_lead_db` is how much louder a note
-    must be in the guitar than in an instrument that leaks into it; below 0 it may be a little quieter.
+    quieter than the song's usual one are left out, as are those where the stem does not get at least
+    `min_stroke_db` louder; heavy distortion may need 0, which keeps them all. `min_lead_db` is how much
+    louder a note must be in the guitar than in an instrument that leaks into it; below 0 it may be a little quieter.
     `heard_late_s` is how late the detector hears a note. Notes within `together_s` are one strum, and
     `min_fifth_db` is how clearly a fifth must sound to make it a power chord.
     `min_repick_db` is how sharp a pick stroke must be to add a note the detector missed; lower adds more.
@@ -101,12 +103,18 @@ class GuitarProfile(Choices):
     brushed string.
     `chord_change_cost` is how different strums must sound to be a new chord; higher changes less often.
     `chord_likeness` is how alike two stretches must sound to be one chord; lower makes fewer chords.
+    `lane_hold` sets how the lanes of single notes move: a low one follows each step up or down, a high one
+    keeps a pitch on the same lane, so a riff looks alike each time. `lane_range_beats` is how far around a
+    note the music is taken to set its range of lanes.
     `chord_share` is how much of a stretch must be struck several strings at once; higher charts more of a
     song as single notes.
+    `light_strums` sets the feel of the whole song: `full` charts every strum of a chord alike, `two_notes`
+    leaves the lowest note out of light ones. Those are at least `light_strum_db` softer than usual.
     """
 
     sensitivity: Share = 0.4
     max_below_usual_db: Positive = 20
+    min_stroke_db: Annotated[float, Field(ge=0)] = 1
     min_lead_db: float = -3
     heard_late_s: Annotated[float, Field(ge=0)] = 0.025
     together_s: Positive = 0.05
@@ -118,7 +126,28 @@ class GuitarProfile(Choices):
     chord_change_cost: Positive = 0.3
     chord_likeness: Share = 0.75
     chord_share: Share = 0.3
+    light_strums: LightStrums = LightStrums.FULL
+    light_strum_db: Positive = 1.5
     most_strums_per_s: Annotated[int, Field(gt=0)] = 6
+    lane_hold: Positive = 0.35
+    lane_range_beats: Positive = 16
+    grid_divisions: GridDivisions = (3, 4, 6, 8)
+
+
+class BassProfile(Choices):
+    """How bass is charted: as single notes. Each choice means what it does for guitar; see `GuitarProfile`."""
+
+    sensitivity: Share = 0.4
+    max_below_usual_db: Positive = 20
+    min_stroke_db: Annotated[float, Field(ge=0)] = 1
+    heard_late_s: Annotated[float, Field(ge=0)] = 0.0
+    together_s: Positive = 0.08
+    min_repick_db: Positive = 19
+    fastest_picking_s: Positive = 0.11
+    min_sustain_beats: Positive = 0.75
+    most_notes_per_s: Annotated[int, Field(gt=0)] = 6
+    lane_hold: Positive = 2
+    lane_range_beats: Positive = 32
     grid_divisions: GridDivisions = (3, 4, 6, 8)
 
 
@@ -164,6 +193,7 @@ class ChartProfile(Choices):
     song: SongProfile = SongProfile()
     drums: DrumProfile = DrumProfile()
     guitar: GuitarProfile = GuitarProfile()
+    bass: BassProfile = BassProfile()
     vocals: VocalsProfile = VocalsProfile()
 
 

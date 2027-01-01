@@ -186,3 +186,17 @@ def test_lyrics_are_found_then_timed(monkeypatch, capsys, make_clicks, tmp_path)
     monkeypatch.setattr(LyricAligner, "align", lambda self, vocals, out: sung[:1])
     assert run(monkeypatch, "lyrics", "time", stem, words, out) == 0
     assert "no line is in doubt" in capsys.readouterr().out
+
+
+def test_bass_is_drafted_from_its_stem_and_notes(monkeypatch, capsys, project_file, make_clicks, tmp_path):
+    project_file.write_text(PROJECT.replace('"PART DRUMS"', '"PART BASS"'), encoding="utf-8")
+    stem = make_clicks("bass.wav", [1.0, 2.0], 4)
+    found = [{"start_s": s, "end_s": s + 0.1, "pitch": p, "strength": 0.9} for s, p in ((1, 31), (1, 43), (2, 38))]
+    (tmp_path / "notes.json").write_text(json.dumps(found), encoding="utf-8")
+    arguments = [project_file, tmp_path / "b.rpp", "--stem", stem, "--notes", tmp_path / "notes.json"]
+    assert run(monkeypatch, "chart", "bass", *arguments) == 0
+    assert "2 notes written" in capsys.readouterr().out
+    (tmp_path / "notes.json").write_text("[]", encoding="utf-8")
+    arguments[1] = tmp_path / "c.rpp"
+    assert run(monkeypatch, "chart", "bass", *arguments) == 1
+    assert "no bass notes" in capsys.readouterr().err
