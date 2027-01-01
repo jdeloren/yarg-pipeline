@@ -84,7 +84,9 @@ it **(checked: import-linter)**.
 - **At most 6 arguments, 4 positional; complexity 12 (checked).** Values that travel together are a
   frozen dataclass.
 - **Settings read from a file are Pydantic models** that refuse unknown keys.
-- **A number that is taste goes in the chart profile;** one that is fact is a constant.
+- **A number you would change for a song, by taste or for its recording, goes in the chart
+  profile.** It has a default, a line in `profiles/default.toml` and a docstring saying what it
+  does. Only a fact, or how a measurement is made, is a constant.
 - **Libraries raise `PipelineError`** with a message a person can act on. Only `cli/main.py` turns
   it into an exit code: 0 done, 1 failed, 2 misused.
 - **Never change a user's project in place.** Write a new copy beside it.

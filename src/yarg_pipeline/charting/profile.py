@@ -15,7 +15,9 @@ from yarg_pipeline.errors import PipelineError
 KitPiece = Literal["kick", "snare", "toms", "hi-hat", "ride", "crash"]
 Cymbal = Literal["hi-hat", "ride", "crash"]
 CymbalLane = Literal["yellow", "blue", "green"]
+Positive = Annotated[float, Field(gt=0)]
 Share = Annotated[float, Field(gt=0, le=1)]
+GridDivisions = Annotated[tuple[Annotated[int, Field(gt=0)], ...], Field(min_length=1)]
 
 _SENSITIVITY: Mapping[KitPiece, float] = {
     "kick": 0.30,
@@ -58,7 +60,7 @@ class DrumProfile(Choices):
     sensitivity: Mapping[KitPiece, Share] = {}
     gates: Mapping[KitPiece, Gate] = {}
     cymbal_lanes: Mapping[Cymbal, CymbalLane] = {}
-    grid_divisions: Annotated[tuple[Annotated[int, Field(gt=0)], ...], Field(min_length=1)] = (3, 4, 6, 8)
+    grid_divisions: GridDivisions = (3, 4, 6, 8)
 
     @field_validator("sensitivity")
     @classmethod
@@ -79,10 +81,34 @@ class DrumProfile(Choices):
         return {**_CYMBAL_LANES, **chosen}
 
 
+class GuitarProfile(Choices):
+    """How guitar is charted.
+
+    `sensitivity` is how sure the note detector must be of a note. `min_lead_db` is how much louder a note
+    must be in the guitar than in an instrument that leaks into it; below 0 it may be a little quieter.
+    `heard_late_s` is how late the detector hears a note. Notes within `together_s` are one strum, and
+    `min_fifth_db` is how clearly a fifth must sound to make it a power chord.
+    `min_repick_db` is how sharp a pick stroke must be to add a note the detector missed; lower adds more.
+    Strokes closer than `fastest_picking_s` are one. Notes shorter than `min_sustain_beats` have no tail.
+    """
+
+    sensitivity: Share = 0.4
+    min_lead_db: float = -3
+    heard_late_s: Annotated[float, Field(ge=0)] = 0.025
+    together_s: Positive = 0.05
+    min_fifth_db: Positive = 10
+    min_repick_db: Positive = 19
+    fastest_picking_s: Positive = 0.11
+    min_sustain_beats: Positive = 0.75
+    most_strums_per_s: Annotated[int, Field(gt=0)] = 6
+    grid_divisions: GridDivisions = (3, 4, 6, 8)
+
+
 class ChartProfile(Choices):
     """How every part of a song is charted."""
 
     drums: DrumProfile = DrumProfile()
+    guitar: GuitarProfile = GuitarProfile()
 
 
 def load_profile(path: Path | None) -> ChartProfile:

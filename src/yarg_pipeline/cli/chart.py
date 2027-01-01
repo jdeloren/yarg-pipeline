@@ -7,8 +7,10 @@ import typer
 
 from yarg_pipeline.audio.tempo_finder import TempoFinder
 from yarg_pipeline.charting.drums import Drums
+from yarg_pipeline.charting.guitar import Guitar
 from yarg_pipeline.charting.profile import load_profile
 from yarg_pipeline.separation.uvr import find_stems
+from yarg_pipeline.transcription.notes import read_notes
 from yarg_pipeline.workflows.drafter import Drafter
 
 app = typer.Typer(help="Draft notes into a copy of a project.", no_args_is_help=True)
@@ -40,3 +42,20 @@ def drums(
     if tempo:
         typer.echo(f"tempo {tempo.bpm:.3f} BPM, within {tempo.worst_drift_s * 1000:.0f} ms throughout")
     typer.echo(f"{hit_count} hits written to {out}")
+
+
+@app.command()
+def guitar(
+    project: Annotated[Path, typer.Argument(help="The project to copy.")],
+    out: Annotated[Path, typer.Argument(help="The new project, in the same folder.")],
+    *,
+    stem: Annotated[Path, typer.Option(help="The guitar stem.")],
+    notes: Annotated[Path, typer.Option(help="The file `audio notes` made from it.")],
+    rival: Annotated[Path | None, typer.Option(help="The stem of an instrument that leaks into the guitar.")] = None,
+    profile: Annotated[Path | None, typer.Option(help="A file of charting choices. Leave out for the default.")] = None,
+) -> None:
+    """Draft Expert guitar, on the beats the project already has."""
+    drafter = Drafter(project, out, on_grid=True)
+    strum_count = drafter.add(Guitar(stem, read_notes(notes), load_profile(profile).guitar, rival=rival))
+    drafter.save()
+    typer.echo(f"{strum_count} strums written to {out}")

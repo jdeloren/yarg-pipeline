@@ -4,7 +4,10 @@ It works on the project's text, so everything it does not name (effects, colors,
 """
 
 import re
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from pathlib import Path
+from typing import ClassVar
+from uuid import uuid4
 
 from yarg_pipeline.errors import PipelineError
 from yarg_pipeline.midi import Note
@@ -36,6 +39,9 @@ class Project:
     _SOURCE_END = "      >"
     _TEMPO_POINT = re.compile(r"    PT (\S+) (\S+)(?: (\S+))?")
     _SQUARE_SHAPE = "1"
+    _GUID = re.compile(r"\{[0-9A-Fa-f-]{36}\}")
+    _ITEM_ID = re.compile(r" +IID ")
+    _SOURCE_TYPES: ClassVar[Mapping[str, str]] = {".wav": "WAVE", ".flac": "FLAC"}
     _FOUR_FOUR = 4 + (4 << 16)
     # Text events this early set a track up, such as its name and drum mix; later ones belong to the old chart.
     _SETUP_BEATS = 4
@@ -92,6 +98,17 @@ class Project:
         for index, position_s in zip(self._audio_position_lines(track), positions_s, strict=False):
             self._lines[index] = f"{self._POSITION}{position_s:.9f}"
 
+    def add_audio_track(self, name: str, audio: Path, *, like: str) -> None:
+        """Add a muted track that plays another file, otherwise a copy of the track it follows."""
+        start, end = self._track_span(like)
+        block = [
+            self._retargeted(line, name, audio) for line in self._lines[start:end] if not self._ITEM_ID.match(line)
+        ]
+        text = "\n".join(block)
+        for guid in set(self._GUID.findall(text)):
+            text = text.replace(guid, f"{{{str(uuid4()).upper()}}}")
+        self._lines[end:end] = text.splitlines()
+
     def replace_notes(self, track: str, notes: Iterable[Note], *, length_s: float) -> None:
         """Replace a track's notes and stretch its item to a length, keeping the track's setup events."""
         track_start, track_end = self._track_span(track)
@@ -105,6 +122,20 @@ class Project:
         )
         length = max(index for index in range(track_start, source) if self._lines[index].startswith(self._LENGTH))
         self._lines[length] = f"{self._LENGTH}{length_s:.9f}"
+
+    def _retargeted(self, line: str, name: str, audio: Path) -> str:
+        """Return a track's line changed to name and play another file."""
+        content = line.strip()
+        indent = line[: len(line) - len(line.lstrip())]
+        if content.startswith("NAME "):
+            return f'{indent}NAME "{name}"'
+        if content.startswith("FILE "):
+            return f'{indent}FILE "{audio}"'
+        if content.startswith("MUTESOLO "):
+            return f"{indent}MUTESOLO 1 0 0"
+        if self._is_audio_source(line):
+            return f"{indent}<SOURCE {self._SOURCE_TYPES[audio.suffix.lower()]}"
+        return line
 
     def _find(self, matches: Callable[[str], bool], *, after: int = 0, before: int | None = None) -> int | None:
         """Return the index of the first matching line in a range."""

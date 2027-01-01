@@ -44,3 +44,19 @@ def test_a_project_without_a_beat_track_is_left_without_one(tmp_path):
     project.rebuild_beat_track(length_s=10)
     project.save_copy(tmp_path / "copy.rpp")
     assert "BEAT" not in Project((tmp_path / "copy.rpp").read_text(encoding="utf-8")).track_names
+
+
+def test_a_stem_is_added_muted_in_time_and_with_its_own_ids(project_file, tmp_path):
+    (tmp_path / "guitar.wav").touch()
+    project = ChartingProject(project_file)
+    project.add_stem("GUITAR STEM", tmp_path / "guitar.wav")
+    project.save_copy(tmp_path / "copy.rpp")
+    copy = ChartingProject(tmp_path / "copy.rpp")
+    assert copy.stem_tracks == ["drums", "GUITAR STEM"]
+    assert copy.song_start_s == 4
+    text = (tmp_path / "copy.rpp").read_text(encoding="utf-8")
+    assert "<SOURCE WAVE" in text.split('NAME "GUITAR STEM"')[1].split("<TRACK")[0]
+    with pytest.raises(PipelineError, match="already has"):
+        copy.add_stem("drums", tmp_path / "guitar.wav")
+    with pytest.raises(PipelineError, match="is not a"):
+        copy.add_stem("other", tmp_path / "missing.wav")

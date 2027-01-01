@@ -13,18 +13,20 @@ class Drafter:
     """Builds a charted copy of a project: add each instrument, then save.
 
     With a steady tempo, the copy's stems line up with the beat and its notes snap to the grid. Without
-    one the project's tempo map is kept, and each note goes at the exact time it is played.
+    one the project's tempo map is kept, and each note goes at the exact time it is played, unless the
+    project is already `on_grid`.
     """
 
     _TAIL_S = 4
     _MAX_DRIFT_S = 0.03
 
-    def __init__(self, source: Path, target: Path, tempo: SteadyTempo | None = None) -> None:
+    def __init__(self, source: Path, target: Path, tempo: SteadyTempo | None = None, *, on_grid: bool = False) -> None:
         """Open a project to copy, refusing a tempo the song does not hold."""
         require_new_copy(source, target)
         self._target = target
         self._project = ChartingProject(source)
-        self._is_on_grid = tempo is not None
+        self._has_new_tempo = tempo is not None
+        self._is_on_grid = on_grid or self._has_new_tempo
         self._length_s = 0.0
         if tempo:
             self._require_steady(tempo)
@@ -44,7 +46,7 @@ class Drafter:
         """Write the copy, its beat track as long as its longest part."""
         if not self._length_s:
             raise PipelineError("add an instrument before saving")
-        if self._is_on_grid:
+        if self._has_new_tempo:
             self._project.rebuild_beat_track(length_s=self._length_s)
         self._project.save_copy(self._target)
 

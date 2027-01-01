@@ -3,8 +3,8 @@
 Turn a song into a playable [YARG](https://yarg.in) chart: split it into stems with Ultimate Vocal
 Remover 6, chart it in REAPER 7, and build a YARG song folder.
 
-**Status:** early. Stem splitting, old project migration, song checking and Expert drum drafts work.
-The rest is in [docs/PLAN.md](docs/PLAN.md).
+**Status:** early. Stem splitting, old project migration, song checking and Expert drum and guitar
+drafts work. The rest is in [docs/PLAN.md](docs/PLAN.md).
 
 ## Setup
 
@@ -33,6 +33,8 @@ Run each as `uv run yarg-pipeline <command>`; add `--help` for its options.
 | `audio notes <stem> <new .json>` | Lists the notes in a stem of one pitched instrument, with [Basic Pitch](https://github.com/spotify/basic-pitch) |
 | `project migrate <old .rpp>` | Makes a `(Reaper 7)` copy of a REAPER 4 project without its dead plugins and paths |
 | `chart drums <project> <new project> --stem <drum stem> --kit <kit folder>` | Drafts Expert pro drums into a copy of a project |
+| `chart guitar <project> <new project> --stem <guitar stem> --notes <.json>` | Drafts Expert guitar into a copy of a project, on the beats it has. `--rival <stem>` removes another instrument's leaking notes |
+| `project add-stem <project> <new project> <stem> <name>` | Adds a stem to a copy of a project, on a muted track |
 | `song check <song folder>` | Finds missing difficulties, details and audio, or a chart longer than the song |
 
 Choose the separation models in `yarg-pipeline.toml`; any model UVR 6 has installed works.

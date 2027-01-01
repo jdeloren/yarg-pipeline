@@ -1,3 +1,4 @@
+import json
 import sys
 from pathlib import Path
 
@@ -58,3 +59,24 @@ def test_doctor_exits_1_when_something_is_missing(monkeypatch, capsys, tmp_path)
     settings.write_text(EXAMPLE.read_text(encoding="utf-8").replace("C:/", "Z:/none/"), encoding="utf-8")
     assert run(monkeypatch, "--config", settings, "doctor") == 1
     assert "MISSING REAPER" in capsys.readouterr().out
+
+
+def test_guitar_is_drafted_from_its_stem_and_notes(monkeypatch, capsys, project_file, make_clicks, tmp_path):
+    text = PROJECT.replace('"PART DRUMS"', '"PART GUITAR"')
+    project_file.write_text(text, encoding="utf-8")
+    stem = make_clicks("guitar.wav", [1.0, 2.0], 4)
+    found = [{"start_s": s, "end_s": s + 0.1, "pitch": 48, "strength": x} for s, x in ((1, 0.9), (2, 0.9), (3, 0.1))]
+    (tmp_path / "notes.json").write_text(json.dumps(found), encoding="utf-8")
+    arguments = [project_file, tmp_path / "b.rpp", "--stem", stem, "--notes", tmp_path / "notes.json", "--rival", stem]
+    assert run(monkeypatch, "chart", "guitar", *arguments) == 0
+    assert "2 strums written" in capsys.readouterr().out
+    (tmp_path / "notes.json").write_text("[]", encoding="utf-8")
+    arguments[1] = tmp_path / "c.rpp"
+    assert run(monkeypatch, "chart", "guitar", *arguments) == 1
+    assert "no guitar strums" in capsys.readouterr().err
+
+
+def test_a_stem_is_added_to_a_copy(monkeypatch, project_file, make_clicks, tmp_path):
+    stem = make_clicks("guitar.wav", [1.0], 2)
+    assert run(monkeypatch, "project", "add-stem", project_file, tmp_path / "b.rpp", stem, "GUITAR STEM") == 0
+    assert "GUITAR STEM" in (tmp_path / "b.rpp").read_text(encoding="utf-8")

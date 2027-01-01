@@ -20,3 +20,15 @@ hold_s = 0.25                   # how long after a hit before the next can count
 hi-hat = "yellow"
 ride = "blue"
 crash = "green"
+
+[guitar]
+sensitivity = 0.4               # 0 to 1; lower charts notes the detector is less sure of
+min_lead_db = -3                # how much louder than a leaking instrument a note must be
+heard_late_s = 0.025            # how late the detector hears a note, against the song's beat
+together_s = 0.05               # notes closer than this are one strum
+min_fifth_db = 10               # how clearly a fifth must sound to chart a power chord
+min_repick_db = 19              # how sharp a stroke must be to add a repeated note the detector missed
+fastest_picking_s = 0.11        # strokes closer than this are one
+min_sustain_beats = 0.75        # shorter notes have no tail
+most_strums_per_s = 6           # the weakest strums beyond this are left out
+grid_divisions = [3, 4, 6, 8]

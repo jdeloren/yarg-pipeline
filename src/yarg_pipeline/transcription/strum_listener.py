@@ -18,7 +18,6 @@ class StrumListener:
     is given a fifth only if the stem holds that fifth's own overtones.
     """
 
-    _TOGETHER_S = 0.05
     _A4_PITCH = 69
     _A4_HZ = 440.0
     # The part of a strum that is listened to, past the noise of the pick.
@@ -28,12 +27,13 @@ class StrumListener:
     _SPECTRUM_SIZE = 65536
     # A lone string sounds only at whole multiples of its pitch. A fifth adds its own, at 1.5 and 4.5 times.
     _FIFTH_OVERTONES = (1, 3)
-    _CLEAR_OVERTONE_DB = 10.0
     _PEAK_WIDTH = 0.012
     _SURROUNDINGS = (0.03, 0.22)
 
-    def __init__(self, stem: Path) -> None:
-        """Read the stem the notes came from."""
+    def __init__(self, stem: Path, *, together_s: float = 0.05, min_fifth_db: float = 10) -> None:
+        """Read the stem the notes came from, and take how close notes of a strum are and how clear a fifth is."""
+        self._together_s = together_s
+        self._min_fifth_db = min_fifth_db
         audio, self._rate = sf.read(stem, always_2d=True, dtype="float32")
         self._audio: NDArray[np.float32] = audio.mean(1)
         self._frequencies = np.fft.rfftfreq(self._SPECTRUM_SIZE, 1 / self._rate)
@@ -48,7 +48,7 @@ class StrumListener:
         """Yield notes that start together as one strum."""
         group: list[PlayedNote] = []
         for note in sorted(notes, key=lambda note: note.start_s):
-            if group and note.start_s - group[0].start_s >= self._TOGETHER_S:
+            if group and note.start_s - group[0].start_s >= self._together_s:
                 yield Strum.of(group)
                 group = []
             group.append(note)
@@ -64,7 +64,7 @@ class StrumListener:
         spectrum = np.abs(np.fft.rfft(sound * np.hanning(len(sound)), self._SPECTRUM_SIZE))
         fifth_hz = self._A4_HZ * 2 ** ((strum.root + FIFTH - self._A4_PITCH) / 12)
         heights_db = (self._height_db(spectrum, fifth_hz * overtone) for overtone in self._FIFTH_OVERTONES)
-        return all(height_db >= self._CLEAR_OVERTONE_DB for height_db in heights_db)
+        return all(height_db >= self._min_fifth_db for height_db in heights_db)
 
     def _height_db(self, spectrum: NDArray[np.float64], pitch_hz: float) -> float:
         """Return how far a pitch stands above the sound around it."""

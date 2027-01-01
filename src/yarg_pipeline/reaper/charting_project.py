@@ -62,6 +62,15 @@ class ChartingProject:
         if self._COUNT_IN_TRACK in self._project.track_names:
             self._project.move_audio(self._COUNT_IN_TRACK, [beat * beat_s for beat in self._COUNT_IN_BEATS])
 
+    def add_stem(self, name: str, audio: Path) -> None:
+        """Add a muted track playing another stem of the song, in time with the others."""
+        if name in self._project.track_names:
+            raise PipelineError(f"the project already has a {name} track")
+        if not audio.is_file() or audio.suffix.lower() not in {".wav", ".flac"}:
+            raise PipelineError(f"{audio} is not a .wav or .flac file")
+        _ = self.song_start_s
+        self._project.add_audio_track(name, audio.resolve(), like=self.stem_tracks[-1])
+
     def replace_part(self, track: str, notes: Iterable[Note], *, length_s: float) -> None:
         """Replace the notes of an instrument's part."""
         self._project.replace_notes(track, notes, length_s=length_s)

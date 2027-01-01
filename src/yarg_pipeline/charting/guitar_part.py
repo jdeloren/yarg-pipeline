@@ -1,0 +1,85 @@
+"""A guitar part: the strums a guitarist plays, and the notes that chart them."""
+
+from collections.abc import Iterable
+from dataclasses import dataclass, field, replace
+from typing import ClassVar
+
+from yarg_pipeline.charting.fret_mapper import FretMapper
+from yarg_pipeline.charting.grid import Grid
+from yarg_pipeline.midi import DIFFICULTY_BASE_PITCH, Note
+from yarg_pipeline.reaper.tempo_map import TempoMap
+from yarg_pipeline.transcription.strum import Strum
+
+
+@dataclass(frozen=True)
+class GuitarPart:
+    """Strums in order of time."""
+
+    strums: tuple[Strum, ...]
+    most_per_s: int = 6
+    min_sustain_beats: float = 0.75
+    mapper: FretMapper = field(default_factory=FretMapper)
+
+    _SHORT_BEATS: ClassVar[float] = 1 / 8
+
+    def __len__(self) -> int:
+        """Return how many strums there are."""
+        return len(self.strums)
+
+    @property
+    def end_s(self) -> float:
+        """When the last strum stops sounding."""
+        return max(strum.end_s for strum in self.strums)
+
+    def delayed(self, seconds: float) -> "GuitarPart":
+        """Return the part starting later."""
+        return replace(self, strums=tuple(self._moved(strum, strum.start_s + seconds) for strum in self.strums))
+
+    def playable(self) -> "GuitarPart":
+        """Return the part with its strongest strums, no more than a hand plays in any one second."""
+        return replace(self, strums=self._thinned(self.strums))
+
+    def snapped(self, tempo_map: TempoMap, grid: Grid) -> "GuitarPart":
+        """Return the part on a grid, keeping the stronger of strums that land together."""
+        beats = grid.snap(tempo_map.beat_at(strum.start_s) for strum in self.strums)
+        by_beat: dict[float, Strum] = {}
+        for beat, strum in zip(beats, self.strums, strict=True):
+            rival = by_beat.get(beat)
+            if rival is None or strum.strength > rival.strength:
+                by_beat[beat] = self._moved(strum, tempo_map.time_at(beat))
+        return replace(self, strums=tuple(by_beat.values())).playable()
+
+    def notes(self, tempo_map: TempoMap) -> list[Note]:
+        """Return the part as Expert notes, each held only while it sounds and nothing follows."""
+        beats = [tempo_map.beat_at(strum.start_s) for strum in self.strums]
+        ends = [tempo_map.beat_at(strum.end_s) for strum in self.strums]
+        frets = self.mapper.frets(self.strums, beats)
+        nexts = [*beats[1:], float("inf")]
+        return [
+            Note(beat, DIFFICULTY_BASE_PITCH["expert"] + lane, self._length(beat, end, following))
+            for beat, end, following, lanes in zip(beats, ends, nexts, frets, strict=True)
+            for lane in lanes
+        ]
+
+    def _length(self, beat: float, end: float, following: float) -> float:
+        """Return how long a strum is held, leaving a gap before the next."""
+        held = min(end, following - self._SHORT_BEATS) - beat
+        return held if held >= self.min_sustain_beats else min(self._SHORT_BEATS, following - beat)
+
+    @staticmethod
+    def _moved(strum: Strum, start_s: float) -> Strum:
+        """Return a strum at a new time, as long as it was."""
+        return replace(strum, start_s=start_s, end_s=start_s + strum.end_s - strum.start_s)
+
+    def _thinned(self, strums: Iterable[Strum]) -> tuple[Strum, ...]:
+        """Return the strongest strums, no more than a hand plays in any one second."""
+        kept: list[Strum] = []
+        for strum in sorted(strums, key=lambda strum: -strum.strength):
+            nearby = sorted(other.start_s for other in kept if abs(other.start_s - strum.start_s) < 1)
+            crowds = (
+                sum(start <= other < start + 1 for other in (*nearby, strum.start_s))
+                for start in (*nearby, strum.start_s)
+            )
+            if max(crowds) <= self.most_per_s:
+                kept.append(strum)
+        return tuple(sorted(kept, key=lambda strum: strum.start_s))
