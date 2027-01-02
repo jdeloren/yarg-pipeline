@@ -18,7 +18,7 @@ grid_divisions = [3, 4, 6, 8]   # parts of a beat notes may snap to; [4] is plai
 leave_out = []                  # kit pieces not to chart, such as ["toms"] when other sounds leak into them
 echo = 0.12                     # a much weaker hit this soon after another on the same piece is its echo...
 max_echo_share = 0.5            # ...if it is no more than this share as strong
-min_leak = 8                    # a tom this much quieter than a snare struck with it is the snare heard through
+min_leak = 8                    # a tom this much quieter than a snare struck with it is that snare; same for hi-hat and ride
 max_below_around = 7            # charts snare and tom strokes at most this much quieter than those around them
 max_click_below_usual = 14      # a kick whose click is this much weaker than usual only swells; 0 keeps them all
 min_crash_surge = 2.5           # a crash that comes back this much as a kick lands is struck again; 0 never looks
@@ -34,7 +34,7 @@ ride = 0.35
 crash = 0.50
 
 [drums.gates.crash]             # any drum can have one; it stops ringing from counting as new hits
-min_rise = 8                    # how far a hit must rise above what is already ringing
+min_rise = 8                    # how far a hit must rise above what is already ringing; 0 for no gate
 hold = 0.25                     # how long after a hit before the next can count
 
 [drums.gates.toms]

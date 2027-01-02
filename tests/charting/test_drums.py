@@ -4,7 +4,7 @@ import soundfile as sf
 
 from yarg_pipeline.charting.drum_part import BLUE, GREEN, KICK, YELLOW
 from yarg_pipeline.charting.drums import Drums
-from yarg_pipeline.charting.profile import DrumProfile
+from yarg_pipeline.charting.profile import DrumProfile, Gate
 
 
 def test_kit_pieces_land_in_their_lanes_and_leakage_is_ignored(make_clicks):
@@ -73,3 +73,21 @@ def test_a_tom_in_the_hi_hat_stem_is_charted_like_the_others(tmp_path, max_below
     }
     profile = DrumProfile(max_below_around=max_below_around, sensitivity={"hi-hat": 1}, leave_out=["crash"])
     assert sum(hit.is_tom for hit in Drums(kit, profile).listen().hits) == count
+
+
+def test_a_tom_roll_is_kept_whole_without_a_gate(tmp_path):
+    roll = [(1 + 0.12 * stroke, 110, 0.5) for stroke in range(4)]
+    kit = {"toms": struck(tmp_path, "toms.wav", roll)}
+    counts = [
+        len(Drums(kit, DrumProfile(gates={"toms": gate})).listen().hits)
+        for gate in (Gate(min_rise=12, hold=0.1), Gate(min_rise=0))
+    ]
+    assert counts == [1, 4]
+
+
+def test_one_cymbal_heard_in_two_stems_is_charted_once(tmp_path):
+    hat = [(1, 6000, 0.5), (2, 6000, 0.15), (3, 6000, 0.5)]
+    ride = [(1, 5000, 0.15), (2, 5000, 0.5), (3, 5000, 0.5)]
+    kit = {"hi-hat": struck(tmp_path, "hat.wav", hat), "ride": struck(tmp_path, "ride.wav", ride)}
+    hits = Drums(kit, DrumProfile()).listen().hits
+    assert sorted((round(hit.time_s), hit.lane) for hit in hits) == [(1, YELLOW), (2, BLUE), (3, YELLOW), (3, BLUE)]

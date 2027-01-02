@@ -71,6 +71,20 @@ instrument. It never places a note: the recording decides.
   two disagree, and how sure the stem is there. A tab can be of another version of the song, or
   wrong, so it says how well the whole of it matches first.
 
+## Keeping finished charts as they are
+
+A later feature. A change made for one song must not alter the charts of songs that are already
+good, so a command redrafts those and says what moved.
+
+- **The songs stay out of the repo.** Their stems, heard notes, profiles and approved projects sit
+  in a folder named in the settings. Without that folder the check is skipped, as on GitHub.
+- **What it compares.** Each instrument is drafted again from the same stems with the same profile,
+  then compared note by note with the approved chart. Hand edits are kept apart from drafts, so that
+  an edit does not count as a change.
+- **What it says.** Nothing moved, or a list by song, instrument and time of what was added and
+  lost. A change that is wanted is approved, and becomes what later runs compare with.
+- **Models too.** The same comparison tells what a new separation model would do to a finished song.
+
 ## When an instrument's chart is complete
 
 Drums are the first instrument, and are not complete until they have:

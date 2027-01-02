@@ -62,10 +62,11 @@ class Gate(Choices):
     """What a hit must do to count as new, not as the ringing of the last one.
 
     It must rise `min_rise` above what is already sounding, and come `hold` after the last hit.
+    With a `min_rise` of 0 there is no gate.
     """
 
     min_rise: Annotated[float, Field(ge=0)]
-    hold: Annotated[float, Field(ge=0)]
+    hold: Annotated[float, Field(ge=0)] = 0
 
 
 _GATES: Mapping[KitPiece, Gate] = {
@@ -83,6 +84,7 @@ class DrumProfile(Choices):
     `tom_lanes` are for the toms, from the lowest up; leave out a lane that busy cymbals need.
     A hit within `echo` of one on the same piece, and no more than `max_echo_share` as strong, is its echo.
     A tom heard as the snare is struck, and at least `min_leak` quieter, is the snare heard through.
+    The same goes for a hi-hat and a ride heard together.
     A snare or tom is charted if it is at most `max_below_around` quieter than those around it, and left
     out if not; higher charts more soft strokes, and 0 charts what each stem has.
     A kick whose click is more than `max_click_below_usual` weaker than usual, for how loud it is, only

@@ -120,8 +120,9 @@ Expert pro drums, from `audio split --from drums` and then `chart drums`.
 2. **Ringing.** A piece with a `gates` entry must get `min_rise` louder than what already rings, and
    wait `hold` after its last hit. The rest drop a much weaker second hit, no more than
    `max_echo_share` as strong, that comes within `echo`.
-3. **Leaks.** A tom heard as the snare is struck, and at least `min_leak` quieter, is the snare. A
-   sound too low to be a tom is the kick.
+3. **Leaks.** A tom heard as the snare is struck, and at least `min_leak` quieter, is the snare. In
+   the same way, of a hi-hat and a ride heard together, one that much quieter is left out. A sound
+   too low to be a tom is the kick.
 4. **Snare and tom strokes that sound alike.** Splitting a kit can put a soft tom into the hi-hat's
    stem or the snare's. So those three stems are heard together, and each stroke is compared with
    those within 5 seconds of it. It is charted if it is no more than `max_below_around` quieter, and
@@ -149,6 +150,8 @@ Expert pro drums, from `audio split --from drums` and then `chart drums`.
 | Extra hits on one piece | Raise its `sensitivity` |
 | A ringing crash or tom charted again | Raise `min_rise` in its `gates` |
 | A crash missing while another rings | Lower `min_rise` in `gates.crash` |
+| Toms missing in a quick roll | Set `min_rise` to 0 in `gates.toms`, which switches the gate off, and raise the toms' `sensitivity` |
+| Hi-hats missing where the snare is hit | Split the drums again with a model that hears them; see the kit models in `yarg-pipeline.example.toml` |
 | A kick where only a low hum swells | Lower `max_click_below_usual` |
 | Soft kicks missing | Raise `max_click_below_usual`, or lower the kick's `sensitivity` |
 | The second of two quick crashes missing | Lower `min_crash_surge` |
@@ -156,6 +159,7 @@ Expert pro drums, from `audio split --from drums` and then `chart drums`.
 | Too many soft snare and tom notes | Lower `max_below_around` |
 | Soft snare and tom strokes missing | Raise `max_below_around` |
 | Snare hits also charted as toms | Lower `min_leak` |
+| Hi-hats also charted as ride, or the other way round | Lower `min_leak` |
 | Real toms missing where the snare is hit too | Raise `min_leak` |
 | Toms pushing cymbals off the chart | Take the busy cymbal's lane out of `tom_lanes` |
 | Cymbals jumping between lanes | Give them one lane in `cymbal_lanes` |

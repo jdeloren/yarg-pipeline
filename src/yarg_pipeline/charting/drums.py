@@ -32,6 +32,8 @@ class Drums:
     LANE_BY_COLOR: ClassVar[Mapping[str, int]] = {"yellow": YELLOW, "blue": BLUE, "green": GREEN}
     _TOMS: ClassVar[KitPiece] = "toms"
     _STRUCK: ClassVar[tuple[KitPiece, ...]] = ("snare", "toms")
+    # The pieces that can be heard through each other, by the one the leak is in.
+    _LEAKS_FROM: ClassVar[Mapping[KitPiece, KitPiece]] = {"toms": "snare", "hi-hat": "ride", "ride": "hi-hat"}
     # Quieter than -50 dB, a piece is only leakage from the others.
     _LEAKAGE_RMS = 10 ** (-50 / 20)
     _TOM_WINDOW_S = 0.12
@@ -71,8 +73,8 @@ class Drums:
         return [DrumHit(onset.time_s, lane, strength=onset.strength) for onset in onsets]
 
     def _plain(self, piece: KitPiece) -> list[Onset]:
-        """Return when a piece is struck, going by its own stem alone."""
-        return self._piece_onsets(piece, self._kit[piece])
+        """Return when a piece is struck, without the strokes of another heard through."""
+        return self._without_leaks(piece, self._piece_onsets(piece, self._kit[piece]))
 
     def _kicks(self) -> list[Onset]:
         """Return the kicks that are struck, not swells as low as one."""
@@ -97,8 +99,9 @@ class Drums:
         """Return when a piece is struck, without the ringing of pieces that have a gate."""
         echoes = EchoFilter(within_s=self._profile.echo, max_share=self._profile.max_echo_share)
         gate = self._profile.gates.get(piece)
-        onsets = find_onsets(stem, sensitivity=self._profile.sensitivity[piece], keep_ripples=gate is not None)
-        if gate is None:
+        is_gated = gate is not None and gate.min_rise > 0
+        onsets = find_onsets(stem, sensitivity=self._profile.sensitivity[piece], keep_ripples=is_gated)
+        if gate is None or not gate.min_rise:
             return echoes.passed(onsets)
         return RingingGate(stem, min_rise=gate.min_rise, hold=gate.hold).passed(onsets)
 
@@ -115,13 +118,13 @@ class Drums:
         audio, _ = sf.read(stem, always_2d=True, dtype="float32")
         return float(np.sqrt(np.mean(audio**2))) < self._LEAKAGE_RMS
 
-    def _without_leaks(self, stem: Path, onsets: list[Onset]) -> list[Onset]:
-        """Return the tom hits that are not the snare heard through."""
-        snare = self._kit.get("snare")
-        if snare is None:
+    def _without_leaks(self, piece: KitPiece, onsets: list[Onset]) -> list[Onset]:
+        """Return a piece's hits that are not a louder piece heard through."""
+        source = self._LEAKS_FROM.get(piece)
+        if source is None or source not in self._kit:
             return onsets
-        struck = self._piece_onsets("snare", snare)
-        return LeakFilter(stem, snare, struck, min_lead=self._profile.min_leak).passed(onsets)
+        struck = self._piece_onsets(source, self._kit[source])
+        return LeakFilter(self._kit[piece], self._kit[source], struck, min_lead=self._profile.min_leak).passed(onsets)
 
     def _struck(self) -> list[DrumHit]:
         """Return the hits on the snare and toms, charted alike where they sound alike."""
@@ -148,7 +151,7 @@ class Drums:
         mono = audio.mean(1)
         strokes = [
             Stroke(onset.time_s, onset.strength, self._pitch_hz(mono[int(onset.time_s * rate) :], rate))
-            for onset in self._without_leaks(stem, onsets)
+            for onset in self._without_leaks(piece, onsets)
         ]
         return [stroke for stroke in strokes if stroke.pitch_hz and stroke.pitch_hz >= self._LOWEST_TOM_HZ]
 

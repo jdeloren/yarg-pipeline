@@ -23,6 +23,15 @@ method = "demucs"
 model = "v4 | htdemucs_6s"
 makes = ["vocals", "drums", "bass", "guitar", "piano", "other"]
 
+# The five-stem DrumSep (mdx23c_drumsep_5stem_aufr33_jarredou.ckpt, added with `audio install-model`) hears a
+# hi-hat under the snare far better, but has no ride or crash. Listed first, it makes what it can. It is not better on every song, so compare the two:
+# [models.kit_drums]
+# models_dir = "C:/Users/you/UVR Models"
+# method = "mdx"
+# model = "DrumSep-5-Stem-Aufr33-Jarredou"
+# starts_from = "drums"
+# makes = ["kick", "snare", "toms", "hi-hat"]
+
 [models.kit]
 models_dir = "C:/Tools/Ultimate Vocal Remover/Ultimate Vocal Remover 6/models"
 method = "mdx"
